@@ -7,10 +7,11 @@
 <title>BlokKod Atölyesi</title>
 <meta name="claude:search" content="Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Bloklarla robotu labirentte bayrağa götürüp yıldız toplarken sıralama, döngü, iç içe döngü ve koşul öğrenilir; kaplumbağa ile geometrik şekiller çizilir. Kod paneli sahnenin içinde, saydamlığı ayarlanır; 2B ve 3B sahne, seçilebilir karakterler, puan, ipucu, öğretmen paneli, sertifika ve 10 tema vardır. Scratch ve Code.org benzeri, tablet ve telefon uyumlu.">
 <meta name="description" content="BlokKod Atölyesi: Blok tabanlı kodlama ile robot görevleri ve kaplumbağa çizimleri. 2B/3B sahne, öğretmen paneli, puan ve sertifika.">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-<link href="https://cdn.jsdelivr.net/npm/@fontsource-variable/nunito@5/index.css" rel="stylesheet">
+<link href="lib/bootstrap/bootstrap.min.css" rel="stylesheet">
+<link href="lib/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<link href="lib/nunito/nunito.css" rel="stylesheet">
 <link href="css/style.css" rel="stylesheet">
+<script>window.addEventListener("error",function(e){window.__blokkodErr=(e.message||"")+(e.filename?" ("+e.filename.split("/").pop()+":"+e.lineno+")":"");});</script>
 </head>
 <body>
 <canvas id="confetti"></canvas>
@@ -59,9 +60,12 @@
    </svg>
   </div>
   <div class="section-title"><i class="bi bi-robot" style="background:var(--a1)"></i><div><h4 class="m-0">Robot Görevleri</h4><div class="small text-body-secondary">Robotu bayrağa ulaştır, yıldızları topla</div></div></div>
-  <div class="row g-3" id="levelGrid"></div>
+  <div id="loadErr" class="alert alert-danger fw-bold" style="display:none"></div>
+  <div class="row g-3" id="levelGrid"><div class="col-12 text-body-secondary">Bölümler yükleniyor…</div></div>
   <div class="section-title"><i class="bi bi-brush-fill" style="background:var(--a3)"></i><div><h4 class="m-0">Kaplumbağa ile Çizim</h4><div class="small text-body-secondary">Açıları ve döngüleri kullanarak şekiller çiz</div></div></div>
   <div class="row g-3" id="drawGrid"></div>
+  <div class="section-title"><i class="bi bi-cpu-fill" style="background:#0d9488"></i><div><h4 class="m-0">Robotik Atölyesi</h4><div class="small text-body-secondary">Karta LED, fan, buzzer, anahtar ve sensör bağla; Arduino gibi kodla</div></div></div>
+  <div class="row g-3" id="roboGrid"></div>
   <div class="text-center mt-5"><button class="btn btn-link fw-bold text-body-secondary" id="btnTeacherLink"><i class="bi bi-mortarboard"></i> Öğretmen girişi</button></div>
  </div>
 </section>
@@ -77,11 +81,13 @@
   <div class="hud-top" id="hudTop">
    <div class="hud-card">
     <div class="lvl-num" id="gNum">1</div>
-    <div class="hud-title" role="button" id="hudTitle"><h5 id="gTitle">Görev</h5><div class="hud-desc" id="gDesc"></div></div>
+    <div class="hud-title" role="button" id="hudTitle"><div class="d-flex align-items-center gap-2"><h5 id="gTitle">Görev</h5><span class="ck-badge d-none" id="ckBadge">0/0</span></div><div class="hud-desc" id="gDesc"></div></div>
    </div>
    <div class="hud-tools">
     <div class="seg" id="viewSeg"><button data-v="2" class="on">2B</button><button data-v="3">3B</button></div>
     <button class="hud-btn d-none" id="btnCam" title="Kamera açısı"><i class="bi bi-camera-reels-fill"></i><span class="lbl">Kamera</span></button>
+    <button class="hud-btn" id="btnCenter" title="Sahneyi ortala ve yakınlaştırmayı sıfırla"><i class="bi bi-bullseye"></i><span class="lbl">Ortala</span></button>
+    <button class="hud-btn" id="btnSerial" title="Seri ekran"><i class="bi bi-terminal"></i><span class="lbl">Seri ekran</span></button>
     <button class="hud-btn" id="btnChar" title="Karakter seç"><i class="bi bi-person-bounding-box"></i><span class="lbl">Karakter</span></button>
     <button class="btn-hint" id="btnHint"><i class="bi bi-lightbulb-fill"></i> <span id="hintLbl">İpucu</span></button>
    </div>
@@ -89,6 +95,8 @@
 
   <div class="hud-bottom" id="hudBottom">
    <div class="d-flex flex-wrap gap-1" id="infoChips"></div>
+   <div class="serial-box d-none auto" id="serialBox"><div class="sb-head"><i class="bi bi-terminal"></i> Seri ekran <button id="serialClose" aria-label="Kapat"><i class="bi bi-x-lg"></i></button></div><pre id="serialOut"></pre></div>
+   <div class="env-card d-none" id="envCard"></div>
    <div class="status" id="status"><i class="bi bi-info-circle-fill"></i><span>Hazır!</span></div>
   </div>
 
@@ -100,10 +108,19 @@
     <button class="cp-ic" id="cpFade" title="Çalışırken saydamlaş"><i class="bi bi-magic"></i></button>
     <button class="cp-ic" id="btnCode" title="Kodu gör"><i class="bi bi-braces"></i></button>
     <button class="cp-ic text-danger" id="btnClear" title="Temizle"><i class="bi bi-trash3"></i></button>
+    <button class="cp-ic" id="cpDock" title="Panelin yerini değiştir (sağ / alt / sol)"><i class="bi bi-layout-sidebar-reverse"></i></button>
     <button class="cp-ic" id="cpClose" title="Paneli gizle"><i class="bi bi-chevron-double-right"></i></button>
    </div>
+   <div class="cp-tabs" id="cpTabs"><button data-tab="devre"><i class="bi bi-cpu"></i> Devre</button><button data-tab="kod" class="on"><i class="bi bi-puzzle"></i> Kod</button></div>
+   <div class="devre-pane" id="devrePane">
+    <div class="led-colors" id="ledColors"></div>
+    <div class="parts-lib" id="partsLib"></div>
+    <div class="small fw-bold mt-2 mb-1">Karttaki parçalar</div>
+    <div id="partsList"></div>
+    <div class="small text-body-secondary mt-2"><i class="bi bi-info-circle"></i> Pini listeden seçebilir ya da sahnedeki parçanın ucundaki noktayı karttaki pine sürükleyebilirsin. GND (toprak) bağlantıları otomatik yapılır. Parçaları sürükleyerek yerini değiştir.</div>
+   </div>
    <div class="palette" id="palette"></div>
-   <div class="cp-target"><span class="target-pill" id="targetPill">Ekleme yeri: Ana program</span><button class="btn btn-sm btn-outline-primary rounded-pill fw-bold d-none py-0" id="btnUp"><i class="bi bi-arrow-up"></i> Üst seviye</button></div>
+   <div class="cp-target"><span class="target-pill" id="targetPill">Ekleme yeri: Ana program</span><button class="btn btn-sm btn-outline-primary rounded-pill fw-bold d-none py-0" id="btnUp"><i class="bi bi-arrow-up"></i> Üst seviye</button><div class="bz" title="Blokları büyüt / küçült"><button id="bzDown" aria-label="Blokları küçült"><i class="bi bi-zoom-out"></i></button><span id="bzVal" role="button" title="Otomatik boyuta dön">100%</span><button id="bzUp" aria-label="Blokları büyüt"><i class="bi bi-zoom-in"></i></button></div></div>
    <div class="cp-scroll" id="cpScroll">
     <div class="ws" id="ws"><div class="hat"><i class="bi bi-play-circle-fill"></i> Başlarken</div><div class="slot root active" id="root"></div></div>
     <pre class="code d-none" id="codeView"></pre>
@@ -268,9 +285,21 @@
  <div class="d-flex gap-2 justify-content-center mt-3"><button class="btn-soft" data-bs-dismiss="modal">Vazgeç</button><button class="btn-run" style="background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 5px 0 #991b1b" id="confirmOk">Evet</button></div>
 </div></div></div></div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="lib/sortable/Sortable.min.js"></script>
+<script src="lib/three/three.min.js"></script>
 <script src="js/app.js"></script>
+<script>
+/* Uygulama yüklenemezse sebebini ekranda göster */
+(function(){
+ function box(msg){var b=document.getElementById('loadErr');if(!b)return;b.innerHTML='<b>Uygulama yüklenemedi.</b> '+msg;b.style.display='block';}
+ setTimeout(function(){
+  if(window.__blokkodReady)return;
+  var miss=[];if(!window.bootstrap)miss.push('lib/bootstrap/bootstrap.bundle.min.js');if(!window.Sortable)miss.push('lib/sortable/Sortable.min.js');
+  if(miss.length)box('Şu dosyalar bulunamadı: <code>'+miss.join('</code>, <code>')+'</code>. GitHub’da <code>lib</code> klasörünün içindekilerle birlikte yüklendiğinden emin ol.');
+  else box('<code>js/app.js</code> bulunamadı ya da çalışmadı. Dosyanın GitHub’da <code>js</code> klasörünün içinde olduğundan emin ol.'+(window.__blokkodErr?' Hata: <code>'+window.__blokkodErr+'</code>':''));
+ },2500);
+})();
+</script>
 </body>
 </html>

@@ -6,8 +6,9 @@ Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Öğrenciler blo
 
 - **10 robot görevi**: sıralama → döngü → iç içe döngü → koşul → algoritma (sol el kuralı)
 - **7 kaplumbağa çizimi**: kare, üçgen, altıgen, merdiven, yıldız, kare çiçek, serbest çizim
-- **Sahne içinde kod paneli**: Bloklar sahnenin sağındaki panelde. Saydamlığı ayarlanabilir, kenarından sürüklenerek genişletilebilir, gizlenebilir. Çalışırken otomatik saydamlaşır.
-- **2B ve 3B sahne**: 3B'de kamera parmakla/fareyle döndürülür, iki parmakla yakınlaştırılır.
+- **Robotik Atölyesi (Arduino / Tinkercad benzeri)**: BlokKart UNO kartına LED (6 renk), fan, buzzer, anahtar, buton, ışık / sıcaklık / mesafe sensörü bağlanır. Kablo, parçanın ucundaki noktadan karttaki pine sürüklenerek ya da listeden pin seçilerek bağlanır. Arduino blokları (Pini ayarla, Güç ayarla/PWM, Ses çal, Bekle, Eğer, Sürekli tekrarla, Seri ekrana yaz) ve gerçek Arduino C++ kodu görünümü. 8 aşamalı görev: İlk LED → Blink → Trafik lambası → Anahtarlı lamba → Butonlu fan → Gece lambası → Akıllı vantilatör → Park sensörü, ve Serbest Devre.
+- **Sahne içinde kod paneli**: Panel sağa, sola ya da alta taşınabilir (dikey telefonda otomatik alta geçer). Saydamlığı ayarlanabilir, kenarındaki tutamaçtan büyütülüp küçültülebilir, gizlenebilir. Bloklar − / + ile büyütülüp küçültülür.
+- **Sahneyi kaydırma ve yakınlaştırma**: 2B sahnede parmakla/fareyle sürükleyerek kaydır, iki parmakla ya da tekerlekle yakınlaştır, “Ortala” ile sıfırla. 3B'de tek parmak döndürür, iki parmak yakınlaştırır ve kaydırır.
 - **10 karakter**: Robot, Araba, Kız, Erkek, Top, Robot Kedi, Köpek, Penguen, UFO, Kaplumbağa
 - **Puan ve yıldız**, her bölümde **2 ipucu**, 2 ipucundan sonra **cevabı göster** (en fazla 3 bölümde)
 - **Sertifika**: Tüm bölümleri bitiren öğrenciye adının yazılı olduğu sertifika (PNG)
@@ -30,30 +31,39 @@ Ana sayfanın altındaki **Öğretmen girişi** bağlantısı ya da Ayarlar men�
 ## GitHub Pages'te yayınlama
 
 1. GitHub'da yeni bir depo (repository) oluşturun, örneğin `blokkod-atolyesi`.
-2. Bu klasördeki dosyaları **klasör yapısını bozmadan** yükleyin:
-   ```
-   index.html
-   css/style.css
-   js/app.js
-   README.md
-   ```
-   (Depo sayfasında **Add file → Upload files** ile klasörleri sürükleyip bırakabilirsiniz.)
+2. Zip dosyasını bilgisayarda açın. `blokkod-atolyesi` klasörünün **içindeki** her şeyi (index.html, README.md, css, js, lib klasörleri) GitHub'da **Add file → Upload files** sayfasına bilgisayardan sürükleyip bırakın. Klasörler bozulmadan yüklenir.
+   > Telefondan yüklerken klasörler genelde kaybolur ve dosyalar tek tek yüklenir; bu yüzden yüklemeyi bilgisayardan yapın.
 3. **Settings → Pages** bölümünde *Source* olarak **Deploy from a branch**, dal olarak **main** ve klasör olarak **/ (root)** seçip kaydedin.
 4. Birkaç dakika sonra uygulama `https://KULLANICI-ADI.github.io/blokkod-atolyesi/` adresinde açılır.
 
-## Kullanılan kütüphaneler (CDN)
+## Kullanılan kütüphaneler
+
+Tüm kütüphaneler `lib/` klasöründe, uygulamanın içinde gelir. İnternetteki sunuculara (CDN) bağlı değildir; okul ağında, mobil veride, hatta internet olmadan da açılır.
 
 - [Bootstrap 5.3](https://getbootstrap.com/) ve Bootstrap Icons
 - [SortableJS](https://sortablejs.github.io/Sortable/) — sürükle-bırak
 - [Three.js r128](https://threejs.org/) — 3B sahne
 - Nunito yazı tipi (Fontsource)
 
-İnternet bağlantısı gereklidir (kütüphaneler CDN'den yüklenir).
-
 ## Dosya yapısı
 
-| Dosya | İçerik |
-|---|---|
-| `index.html` | Sayfa yapısı, ekranlar ve pencereler |
-| `css/style.css` | Tasarım, temalar, telefon/tablet uyumu |
-| `js/app.js` | Bloklar, görevler, 2B/3B sahne, karakterler, puan, ipucu, sertifika, öğretmen paneli |
+GitHub'a **bütün klasörlerle birlikte** yükleyin:
+
+```
+index.html
+README.md
+css/style.css
+js/app.js
+lib/bootstrap/...
+lib/bootstrap-icons/...   (fonts klasörü dahil)
+lib/nunito/...            (files klasörü dahil)
+lib/sortable/Sortable.min.js
+lib/three/three.min.js
+```
+
+Bir dosya eksik ya da yanlış klasördeyse ana sayfada kırmızı bir uyarı hangi dosyanın bulunamadığını gösterir.
+
+## Sorun giderme
+
+- **Başlıklar görünüyor ama bölümler görünmüyor:** `js/app.js` veya `lib` klasörü yüklenmemiştir. Ana sayfadaki kırmızı uyarı hangi dosyanın eksik olduğunu söyler.
+- **Değişiklik telefonda görünmüyor:** GitHub Pages yeni sürümü birkaç dakikada yayınlar; tarayıcıda sayfayı yenileyin veya önbelleği temizleyin.

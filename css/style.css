@@ -227,3 +227,70 @@ body.in-game{overflow:hidden;height:100vh;height:100dvh}
  .code-panel .slot.body,.code-panel .slot.else{margin-left:7px;margin-right:2px;padding:2px 3px}
  .code-panel .stepper button{width:24px}.code-panel .stepper .val{min-width:26px}
 }
+
+/* ===== Panel konumu (sol / alt), blok yakınlaştırma ===== */
+.hud-top{left:calc(var(--hudl,0px) + 10px)}
+.hud-bottom{left:calc(var(--hudl,0px) + 10px);bottom:calc(var(--hudb,0px) + 10px)}
+.arena.dock-left .code-panel{right:auto;left:0;padding:8px 16px 8px 8px;border-left:0;border-right:1px solid rgba(127,127,127,.18)}
+.arena.dock-left .cp-resize{left:auto;right:0}
+.arena.dock-left.cp-hidden .code-panel{transform:translateX(-105%)}
+.arena.dock-bottom .code-panel{top:auto;left:0;right:0;width:auto;height:clamp(170px,var(--cph,48%),calc(100% - 110px));padding:16px 8px 8px;border-left:0;border-top:1px solid rgba(127,127,127,.18)}
+.arena.dock-bottom .cp-resize{left:0;right:0;top:0;bottom:auto;width:auto;height:16px;cursor:ns-resize}
+.arena.dock-bottom .cp-resize span{width:60px;height:5px}
+.arena.dock-bottom.cp-hidden .code-panel{transform:translateY(105%)}
+.arena.dock-bottom .cp-head{flex-wrap:nowrap}.arena.dock-bottom .cp-op{order:0;flex:0 1 110px}
+.code-panel .ws,.code-panel .palette{zoom:var(--bz,1)}
+.bz{display:inline-flex;align-items:center;gap:2px;margin-left:auto;background:var(--bs-tertiary-bg);border-radius:10px;padding:2px}
+.bz button{border:0;background:transparent;color:var(--bs-body-color);width:32px;height:30px;border-radius:8px}
+.bz span{font-size:.75rem;font-weight:900;min-width:38px;text-align:center;cursor:pointer}
+#stage{touch-action:none;cursor:grab}
+/* ===== Robotik ===== */
+.cat-io,.blk.cat-io{--c:#e11d48}.cat-time,.blk.cat-time{--c:#0891b2}.cat-ser,.blk.cat-ser{--c:#475569}
+.blk input.numv{width:70px;border:0;border-radius:9px;padding:5px 6px;font-weight:800;color:#1e293b;background:#fff;font-family:inherit}
+.code-panel .blk input.numv{width:58px;padding:3px 4px;font-size:.82rem}
+.cp-tabs{display:none;gap:4px;background:var(--bs-tertiary-bg);border-radius:12px;padding:3px;flex:none}
+.cp-tabs button{flex:1;border:0;background:transparent;border-radius:9px;font-weight:900;padding:7px;color:var(--bs-body-color)}
+.cp-tabs button.on{background:var(--a1);color:#fff}
+.arena.robo .cp-tabs{display:flex}
+.devre-pane{display:none;flex:1;min-height:0;overflow:auto;padding:2px}
+.code-panel.tab-devre .devre-pane{display:block}
+.code-panel.tab-devre .palette,.code-panel.tab-devre .cp-target,.code-panel.tab-devre .cp-scroll{display:none!important}
+.arena:not(.robo) .devre-pane{display:none!important}
+.arena.robo #viewSeg,.arena.robo #btnChar,.arena.robo #btnCam,.arena.robo .cp-foot .speed-group{display:none!important}
+.arena:not(.robo) #btnSerial{display:none}
+.led-colors{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:8px}
+.lc{width:26px;height:26px;border-radius:50%;border:3px solid rgba(127,127,127,.25)}
+.lc.on{border-color:var(--a1);transform:scale(1.12)}
+.parts-lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.pl-add{border:2px solid rgba(127,127,127,.18);background:var(--bs-tertiary-bg);border-radius:12px;padding:7px 4px;font-weight:800;font-size:.78rem;color:var(--bs-body-color);display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.1}
+.pl-add .bi{font-size:1.4rem}
+.pl-add:active{transform:scale(.96)}
+.pl-item{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:6px;border-radius:12px;background:var(--bs-tertiary-bg);margin-bottom:5px;border:2px solid transparent}
+.pl-item.sel{border-color:var(--a1)}
+.pl-item .bi{font-size:1.2rem}
+.pl-name{font-weight:800;font-size:.85rem;flex:1;min-width:80px}
+.pl-item .form-select{width:auto;min-height:34px;font-size:.85rem;padding-top:2px;padding-bottom:2px}
+.pl-del{border:0;background:transparent;color:#dc2626;width:32px;height:32px;border-radius:8px}
+.env-card{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,255,255,.88);background:color-mix(in srgb,var(--card) 90%,transparent);backdrop-filter:blur(8px);border-radius:14px;padding:6px 8px;box-shadow:0 6px 18px -10px rgba(0,0,0,.45);max-width:100%}
+.env-t{font-weight:900;font-size:.8rem}
+.env-sw,.env-btn{border:0;border-radius:10px;padding:6px 10px;font-weight:800;font-size:.8rem;background:#64748b;color:#fff;min-height:38px;user-select:none;-webkit-user-select:none;touch-action:none}
+.env-sw.on{background:#16a34a}.env-btn.on{background:#b91c1c}
+.env-sl{display:flex;align-items:center;gap:5px;font-weight:800;font-size:.8rem;margin:0;background:var(--bs-tertiary-bg);border-radius:10px;padding:4px 8px}
+.env-sl input{width:110px;accent-color:var(--a1)}
+.env-sl b{min-width:52px}
+.serial-box{background:#0f172a;color:#86efac;border-radius:12px;padding:6px 10px;min-width:200px;max-width:320px;box-shadow:0 6px 18px -10px rgba(0,0,0,.5)}
+.sb-head{font-weight:900;font-size:.75rem;color:#e2e8f0;display:flex;align-items:center;gap:6px}
+.sb-head button{margin-left:auto;border:0;background:transparent;color:#94a3b8}
+.serial-box pre{margin:2px 0 0;font-size:.75rem;max-height:120px;overflow:auto;color:#86efac}
+.ck-badge{background:#e2e8f0;color:#334155;font-weight:900;font-size:.72rem;border-radius:99px;padding:2px 8px}
+.ck-badge.full{background:#22c55e;color:#fff}
+.ck-list{margin-top:4px}
+.ck{font-size:.8rem;font-weight:700;color:#64748b;display:flex;gap:5px;align-items:flex-start;line-height:1.25;margin:2px 0}
+.ck.ok{color:#16a34a}
+.arena.robo .hud-desc{-webkit-line-clamp:1}
+.arena.robo .hud-title.open .hud-desc{-webkit-line-clamp:unset}
+.robo-prev{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,rgba(13,148,136,.15),rgba(2,132,199,.15));flex-direction:column;gap:6px}
+.rp-board{width:62%;height:38%;border-radius:10px;background:linear-gradient(#0891b2,#0e7490);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:0 6px 14px -8px rgba(0,0,0,.6)}
+.rp-parts{display:flex;gap:8px;font-size:1.25rem}
+@media (max-width:575.98px){.env-sl input{width:80px}.env-sl b{min-width:44px}.serial-box{min-width:150px}}
+@media (max-width:575.98px){.hud-bottom .status{font-size:.82rem;padding:6px 10px}.hud-bottom .chip-info{padding:4px 9px;font-size:.78rem}.arena.robo .hud-bottom .concept{display:none}}
