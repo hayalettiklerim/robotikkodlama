@@ -7,7 +7,7 @@ Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Öğrenciler blo
 - **10 robot görevi**: sıralama → döngü → iç içe döngü → koşul → algoritma (sol el kuralı)
 - **7 kaplumbağa çizimi**: kare, üçgen, altıgen, merdiven, yıldız, kare çiçek, serbest çizim
 - **Robotik Atölyesi (Arduino / Tinkercad benzeri)**: BlokKart UNO kartına LED (6 renk), fan, buzzer, anahtar, buton, ışık / sıcaklık / mesafe sensörü bağlanır. Kablo, parçanın ucundaki noktadan karttaki pine sürüklenerek ya da listeden pin seçilerek bağlanır. 2B ve 3B görünüm. Arduino blokları (Pini ayarla, Güç ayarla/PWM, Ses çal, Bekle, Eğer, Sürekli tekrarla, Seri ekrana yaz) ve gerçek Arduino C++ kodu görünümü. 8 aşamalı görev: İlk LED → Blink → Trafik lambası → Anahtarlı lamba → Butonlu fan → Gece lambası → Akıllı vantilatör → Park sensörü, ve Serbest Devre.
-- **Araç Kitleri**: Kitler aşama aşama araçlara takılır, sensörlerle programlanır (2B ve 3B):
+- **Araç Kitleri**: İki bölümlü ekran: sağda **Atölye** (Montaj + Kod), solda **Test Alanı** (2B/3B), ikisi aynı anda görünür. Montajda doğru kit araca takılır/sökülür, motorlar ve sensörler kite bağlanır/sökülür; takılı olmayan parçayı kullanan program uyarı verir. Kitler aşama aşama:
   - **Basit Kit – Araba**: tekerlek motorları (ileri, geri, sağ, sol), mesafe ve çizgi sensörleri → İlk sürüş, Viraj, **Engelden kaçan araba**, **Çizgi izleyen araba**
   - **Orta Kit – Model uçak**: motor gücü, yükseklik ve yön dümeni, irtifa ve hız sensörü → Kalkış, Güvenli iniş, Otomatik pilot
   - **Uzman Kit – Drone**: kalk, in, yüksel, alçal, ileri uç, dön; yükseklik, engel, hedef alan ve batarya sensörü → Kalkış ve iniş, Halka parkuru, Engel sensörlü drone

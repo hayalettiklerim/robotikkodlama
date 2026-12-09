@@ -122,6 +122,12 @@
     <div id="partsList"></div>
     <div class="small text-body-secondary mt-2"><i class="bi bi-info-circle"></i> Pini listeden seçebilir ya da sahnedeki parçanın ucundaki noktayı karttaki pine sürükleyebilirsin. GND (toprak) bağlantıları otomatik yapılır. Parçaları sürükleyerek yerini değiştir.</div>
    </div>
+   <div class="montaj-pane" id="montajPane">
+    <div class="d-flex align-items-center gap-2 mb-1"><b id="mjVeh">Araç</b><span class="small text-body-secondary">Kiti araca tak, sonra parçaları kite bağla. Takılı parçaya dokunursan sökülür.</span></div>
+    <canvas id="mjCanvas" aria-label="Araç montaj şeması"></canvas>
+    <div class="small fw-bold mt-2 mb-1">1. Kiti araca tak</div><div class="mj-tray" id="mjKits"></div>
+    <div class="small fw-bold mt-2 mb-1">2. Motorları ve sensörleri kite bağla</div><div class="mj-tray" id="mjParts"></div>
+   </div>
    <div class="palette" id="palette"></div>
    <div class="cp-target"><span class="target-pill" id="targetPill">Ekleme yeri: Ana program</span><button class="btn btn-sm btn-outline-primary rounded-pill fw-bold d-none py-0" id="btnUp"><i class="bi bi-arrow-up"></i> Üst seviye</button><div class="bz" title="Blokları büyüt / küçült"><button id="bzDown" aria-label="Blokları küçült"><i class="bi bi-zoom-out"></i></button><span id="bzVal" role="button" title="Otomatik boyuta dön">100%</span><button id="bzUp" aria-label="Blokları büyüt"><i class="bi bi-zoom-in"></i></button></div></div>
    <div class="cp-scroll" id="cpScroll">
