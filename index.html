@@ -81,7 +81,8 @@
   <div class="small fw-bold text-body-secondary mb-2"><i class="bi bi-mortarboard-fill"></i> Önce dersleri izle, sonra görevleri dene</div>
   <div class="row g-3 mb-3" id="dersGrid"></div>
   <div class="row g-3" id="aracGrid"></div>
-  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div><button class="btn-soft ms-auto" id="btnAlgoLib"><i class="bi bi-book-half"></i> <span class="d-none d-sm-inline">Algoritma Kartları</span></button></div>
+  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div></div>
+  <div class="d-flex flex-wrap gap-2 mb-3"><button class="btn-soft" id="btnAlgoLib"><i class="bi bi-book-half"></i> Algoritma Kartları</button><button class="btn-soft" id="btnQuiz"><i class="bi bi-patch-question-fill" style="color:#4f46e5"></i> Algoritma Sınavı</button><button class="btn-soft" id="btnWs"><i class="bi bi-printer-fill" style="color:#dc2626"></i> Çalışma Kâğıtları (PDF)</button></div>
   <div class="les-row-wrap glass mb-3"><div class="small fw-bold mb-2"><i class="bi bi-mortarboard-fill" style="color:#0d9488"></i> Önce adım adım dersleri izle: kod blok blok yazılır, her bloğun nedeni anlatılır</div><div class="les-row" id="lesRow"></div></div>
   <div class="row g-3 mb-2" id="algoGrid"></div>
   <div class="section-title" id="badgeSec"><i class="bi bi-award-fill" style="background:#d97706"></i><div><h4 class="m-0">Rozetlerim</h4><div class="small text-body-secondary">Görevleri farklı yollarla tamamla, rozetleri topla</div></div></div>
@@ -283,6 +284,17 @@
  <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-book-half"></i> Algoritma Kartları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
  <div class="modal-body pt-2"><div class="algo-nav" id="algoNav"></div><div id="algoBody"></div></div>
  <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" data-bs-dismiss="modal">Kapat</button><button class="btn-soft" id="algoDemo"><i class="bi bi-play-circle"></i> Hızlı izle</button><button class="btn-run" id="algoLesson"><i class="bi bi-mortarboard-fill"></i> Adım adım ders</button></div>
+</div></div></div>
+
+<!-- Algoritma sınavı -->
+<div class="modal fade" id="quizModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-patch-question-fill" style="color:#4f46e5"></i> Algoritma Sınavı</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2" id="quizBody"></div>
+</div></div></div>
+<!-- Çalışma kâğıtları -->
+<div class="modal fade" id="wsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-printer-fill" style="color:#dc2626"></i> Çalışma Kâğıtları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2"><p class="small text-body-secondary">Her algoritma için yazdırılabilir A4 etkinlik sayfası. Öğrenciler labirenti kâğıt üzerinde kalemle çözer. İkinci sayfa öğretmen için cevap anahtarıdır.</p><div id="wsList"></div><div class="small fw-bold mt-2" id="wsNote"></div></div>
 </div></div></div>
 
 <!-- Karar zamanı -->

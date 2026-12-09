@@ -3,7 +3,7 @@
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today=()=>new Date().toLocaleDateString('tr-TRK',{day:'2-digit',month:'long',year:'numeric'});
+const today=()=>new Date().toLocaleDateString('tr-TR',{day:'2-digit',month:'long',year:'numeric'});
 const TEACHER_PW='a1s2d3', MAX_ANSWERS=3, START_POINTS=1000;
 
 /* ================= Storage ================= */
@@ -2564,6 +2564,7 @@ const BADGES=[
  {id:'seri3',ic:'bi-fire',c:'#f97316',n:'Ateşli Seri',d:'Günün görevini 3 gün üst üste yap',ok:st=>((st.daily||{}).best||0)>=3},
  {id:'seri7',ic:'bi-trophy-fill',c:'#eab308',n:'Haftanın Yıldızı',d:'Günün görevini 7 gün üst üste yap',ok:st=>((st.daily||{}).best||0)>=7},
  {id:'algoritma',ic:'bi-diagram-3-fill',c:'#0d9488',n:'Algoritma Ustası',d:'Labirent Çözen Robot görevlerinin hepsini bitir',ok:st=>doneIn(st,LABR.map(l=>'l'+l.id))},
+ {id:'bilgin',ic:'bi-patch-question-fill',c:'#4f46e5',n:'Algoritma Bilgini',d:'Algoritma sınavında 10 sorudan en az 8’ini bil',ok:st=>!!(st.flags||{}).quiz},
  {id:'micromouse',ic:'bi-speedometer2',c:'#0891b2',n:'Micromouse',d:'Keşif ve Hız Turu görevini bitir',ok:st=>(st.stars.lhiztur||0)>0},
  {id:'tasarimci',ic:'bi-pencil-square',c:'#0ea5e9',n:'Tasarımcı',d:'Kendi labirentini tasarla ve paylaş',ok:st=>(st.labs||[]).length>0},
  {id:'cozucu',ic:'bi-people-fill',c:'#2563eb',n:'Takım Oyuncusu',d:'Bir arkadaşının labirentini çöz',ok:st=>((st.flags||{}).friend||0)>0},
@@ -2785,6 +2786,75 @@ function chFeedback(){const L=LL(),C=L.choose,k=LS.choice;const box=$('#chFb');i
 $('#chOpts').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;sfx.click();LS.choice=b.dataset.ch;if(LS.firstGood==null)LS.firstGood=LL().choose.good.includes(LS.choice);$$('#chOpts .ch-opt').forEach(x=>x.classList.toggle('on',x===b));chFeedback();});
 $('#chGo').onclick=()=>{chooseModal.hide();sfx.click();renderLabCard();const A=ALGO[LS.choice];setStatus('info',`Seçimin: <b>${escH(A.n)}</b>. Şimdi bu algoritmayı bloklarla yaz ve Çalıştır’a bas. Kuralları unuttuysan <b>Algoritma</b> düğmesine bak.`);};
 $('#chLearn').onclick=()=>{chooseModal.hide();setTimeout(()=>openAlgo(LS.choice||'sagel'),350);};
+
+
+/* ================= Algoritma sınavı ================= */
+const QPOOL=[
+ {q:'Sağ el kuralında robot her karede İLK olarak hangi yöne bakar?',o:['Önüne','Sağına','Soluna','Arkasına'],a:1,e:'Sağ el kuralının sırası: sağ, ön, sol, geri. İlk bakılan yön sağdır.'},
+ {q:'Sol el kuralında robotun önü, sağı ve solu kapalıysa ne yapar?',o:['Durur','Rastgele döner','Geri döner','Sağa döner'],a:2,e:'Hiçbir yön açık değilse robot çıkmaz sokaktadır ve geri döner.'},
+ {q:'Duvar takibi (sağ/sol el) hangi labirentte hedefe ulaşamaz?',o:['Duvarları birbirine bağlı labirentte','Hedef, dış duvarlara bağlı olmayan bir adanın içindeyse','Küçük labirentte','Hiç çıkmazı olmayan labirentte'],a:1,e:'Duvar takipçisi dış duvarlara bağlı duvarları izler; adanın içine hiç girmez.'},
+ {q:'Şaşkın Fare (rastgele yürüyüş) algoritmasının en büyük zayıf yanı nedir?',o:['Çok sensör gerektirmesi','Hiçbir şey hatırlamadığı için çok dolaşması','Sadece küçük labirentlerde çalışması','En kısa yolu bulması'],a:1,e:'Rastgele seçtiği için aynı koridorlardan defalarca geçer; ne zaman varacağı şansa bağlıdır.'},
+ {q:'İşaret bırakan robot her karede hangi yolu seçer?',o:['En çok işaretli yolu','En az işaretli yolu','Hep sağdaki yolu','Hep düz yolu'],a:1,e:'En az işaretli yol, robotun daha önce gitmediği (ya da az gittiği) yoldur.'},
+ {q:'İşaret bırakan robot neden ada tuzağına takılmaz?',o:['Daha hızlı olduğu için','Gittiği yerleri hatırladığı için','Daha çok sensörü olduğu için','Duvarları kırabildiği için'],a:1,e:'İşaretler sayesinde gezmediği yerleri tercih eder; bu yüzden adanın içine de girer.'},
+ {q:'Taşkın doldurmada hedef karesine hangi sayı yazılır?',o:['1','10','0','En büyük sayı'],a:2,e:'Hedef karenin hedefe uzaklığı 0’dır; komşularına 1, onların komşularına 2 yazılır.'},
+ {q:'Taşkın doldurma algoritmasında robot hangi kareye ilerler?',o:['Sayısı en büyük olana','Sayısı en küçük olana','Rastgele birine','İşaretsiz olana'],a:1,e:'Robot hep daha küçük sayıya gider; su yokuş aşağı akar gibi hedefe ulaşır.'},
+ {q:'Haritayı bilmeyen Micromouse robotu, sayıları doğru hesaplamak için her karede ne yapar?',o:['Zar atar','Duvarları ölçer ve sayıları günceller','Geri döner','İşaret bırakır'],a:1,e:'Bilmediği duvarları yokmuş sayar; yeni duvar görünce sayıları yeniden hesaplar.'},
+ {q:'Hangi algoritma her zaman EN KISA yolu bulur (harita biliniyorsa)?',o:['Sağ el kuralı','Şaşkın Fare','Taşkın doldurma','Sol el kuralı'],a:2,e:'Taşkın doldurmanın sayıları hedefe en kısa uzaklığı gösterir.'},
+ {q:'Yol kısaltmada B harfi ne anlama gelir?',o:['Başla','Bitir','Geri dönme (çıkmaz)','Büyük kavşak'],a:2,e:'B (back), robotun çıkmaza girip geri döndüğü yeri gösterir.'},
+ {q:'Yol kısaltmada “LBR” üçlüsü neye dönüşür?',o:['L','S','R','B'],a:3,e:'Sola girip çıkmazdan dönüp sağa gitmek, o kavşakta geri dönmekle aynıdır: LBR → B.'},
+ {q:'Yol kısaltmada “LBL” üçlüsü neye dönüşür?',o:['S','L','R','B'],a:0,e:'Sola girip dönüp tekrar sola gitmek, kavşaktan düz geçmekle aynıdır: LBL → S.'},
+ {q:'Micromouse yarışmalarında robotlar genellikle hangi sırayla koşar?',o:['Önce hız turu, sonra keşif turu','Önce keşif turu, sonra hız turu','Sadece hız turu','Rastgele turlar'],a:1,e:'Robot önce labirenti keşfeder ve öğrenir, sonra öğrendiği en kısa yoldan hız turunu koşar.'},
+ {q:'Hafızası olmayan bir robot için en uygun algoritma hangisidir (labirentte ada yoksa)?',o:['İşaret bırakan robot','Taşkın doldurma','Sağ el kuralı','Hiçbiri'],a:2,e:'Duvar takibi hafıza istemez; sadece 3 sensörle duvarları bağlı labirentte hedefi kesin bulur.'},
+ {q:'Bir algoritmayı farklı labirentlerde denemek neden önemlidir?',o:['Daha çok puan için','Algoritmanın her durumda çalıştığını görmek için','Robot yorulmasın diye','Gerek yoktur'],a:1,e:'Ezberlenmiş adımlar tek labirentte işe yarar; gerçek algoritma her labirentte çalışmalıdır.'},
+ {q:'Sağ el ve sol el kuralı aynı labirentte hep aynı sayıda adım mı atar?',o:['Evet, her zaman','Hayır, labirente göre biri daha kısa olabilir'],a:1,e:'Hangi duvarı izlediklerine göre farklı koridorlara girerler.'},
+ {q:'“Hedefe kadar tekrarla” bloğunu neden kullanırız?',o:['Robot sadece bir adım atsın diye','Robot hedefe varana kadar karar vermeye devam etsin diye','Programı yavaşlatmak için','Labirenti çizmek için'],a:1,e:'Labirent her seferinde farklı olduğu için robot hedefe varana kadar her karede karar vermelidir.'}];
+let QZ=null;const quizModal=new bootstrap.Modal('#quizModal');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rndI(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;};
+function startQuiz(){if(!S()){openProfiles();return;}QZ={qs:shuffle(QPOOL).slice(0,10).map(q=>{const ord=shuffle(q.o.map((_,j)=>j));return{...q,o:ord.map(j=>q.o[j]),a:ord.indexOf(q.a)};}),i:0,ans:[],ok:0};renderQuiz();quizModal.show();}
+function renderQuiz(){const z=QZ,b=$('#quizBody');
+ if(z.i>=z.qs.length){finishQuiz();return;}
+ const q=z.qs[z.i],a=z.ans[z.i];
+ b.innerHTML=`<div class="qz-top"><span>Soru ${z.i+1} / ${z.qs.length}</span><span><i class="bi bi-check-circle-fill text-success"></i> ${z.ok}</span></div><div class="les-bar"><span style="width:${(z.i+(a!=null?1:0))/z.qs.length*100}%"></span></div>
+  <div class="qz-q">${q.q}</div><div class="les-q">${q.o.map((o,j)=>`<button data-qz="${j}" class="${a!=null?(j===q.a?'ok':j===a?'no':''):''}"${a!=null?' disabled':''}>${String.fromCharCode(65+j)}) ${o}</button>`).join('')}</div>
+  ${a!=null?`<div class="les-exp ${a===q.a?'ok':'no'}">${a===q.a?'✓ Doğru!':'✗ Yanlış.'} ${q.e}</div><div class="text-end mt-2"><button class="btn-run" id="qzNext">${z.i<z.qs.length-1?'Sonraki soru <i class="bi bi-arrow-right"></i>':'Sonucu gör <i class="bi bi-trophy-fill"></i>'}</button></div>`:''}`;}
+$('#quizBody').addEventListener('click',e=>{const b=e.target.closest('[data-qz]');if(b&&QZ.ans[QZ.i]==null){const j=+b.dataset.qz,q=QZ.qs[QZ.i];QZ.ans[QZ.i]=j;if(j===q.a){QZ.ok++;sfx.star();}else sfx.err();renderQuiz();return;}
+ if(e.target.closest('#qzNext')){sfx.click();QZ.i++;renderQuiz();}});
+let quizCard=null;
+function finishQuiz(){const st=S(),ok=QZ.ok,n=QZ.qs.length,prev=(st.algoQuiz&&st.algoQuiz.best)||0,gain=Math.max(0,ok-prev)*5;
+ st.algoQuiz={best:Math.max(prev,ok),last:ok,date:today()};st.points+=gain;st.flags=st.flags||{};if(ok>=8)st.flags.quiz=1;save();const nb=checkBadges(true);refreshWho();
+ const msg=ok===n?'Mükemmel! Bütün algoritmaları çok iyi biliyorsun.':ok>=8?'Harika! Algoritma bilgin çok güçlü.':ok>=5?'İyi gidiyorsun! Yanlış yaptığın konuların derslerine bir göz at.':'Adım adım dersleri izleyip tekrar dene, başarabilirsin!';
+ quizCard=makeQuizCard(st.name,ok,n,msg);sfx[ok>=8?'win':'star']();if(ok>=8)setTimeout(confetti,200);
+ $('#quizBody').innerHTML=`<div class="text-center"><img src="${quizCard}" alt="Sonuç kartı" class="qz-card"><div class="mt-2 fw-bold">${gain?`<i class="bi bi-coin text-warning"></i> +${gain} puan · `:''}En iyi sonucun: ${st.algoQuiz.best} / ${n}</div>
+  ${nb.length?'<div class="win-badges mt-2">'+nb.map(b=>`<span class="wb" style="--bc:${b.c}"><i class="bi ${b.ic}"></i> ${escH(b.n)}</span>`).join('')+'</div>':''}
+  <details class="qz-rev mt-2 text-start"><summary>Cevaplarımı gör</summary>${QZ.qs.map((q,i)=>`<div class="${QZ.ans[i]===q.a?'ok':'no'}"><b>${i+1}.</b> ${q.q}<br><small>${QZ.ans[i]===q.a?'✓':'✗'} Doğru cevap: ${q.o[q.a]}</small></div>`).join('')}</details>
+  <div class="d-flex gap-2 justify-content-center mt-3 flex-wrap"><button class="btn-soft" id="qzAgain"><i class="bi bi-arrow-repeat"></i> Tekrar çöz</button><button class="btn-run" id="qzDl"><i class="bi bi-download"></i> Sonuç kartını indir</button></div><div class="small text-body-secondary mt-1" id="qzNote"></div></div>`;
+ $('#qzAgain').onclick=()=>{sfx.click();startQuiz();};
+ $('#qzDl').onclick=async()=>{const fn=`Algoritma Sinavi ${st.name.replace(/[^\p{L}\p{N} _-]/gu,'').trim()||'BlokKod'}.png`;
+  if(DL){try{const bin=atob(quizCard.split(',')[1]),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);await DL.save({filename:fn,data:new Blob([u8],{type:'image/png'})});$('#qzNote').textContent='Kart kaydedildi.';}catch(e){$('#qzNote').textContent='Kaydedilemedi. Görsele basılı tutup kaydedebilirsin.';}return;}
+  const a=document.createElement('a');a.href=quizCard;a.download=fn;document.body.append(a);a.click();a.remove();};
+ renderHome();}
+function makeQuizCard(name,ok,n,msg){const c=document.createElement('canvas'),w=1000,h=620;c.width=w;c.height=h;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,'#0d9488');g.addColorStop(1,'#4f46e5');x.fillStyle=g;x.fillRect(0,0,w,h);
+ x.globalAlpha=.08;x.fillStyle='#fff';for(let i=0;i<12;i++)for(let j=0;j<8;j++)if((i*7+j*3)%4===0)x.fillRect(i*90,j*82,80,72);x.globalAlpha=1;
+ x.fillStyle='#fff';rr(x,40,40,w-80,h-80,34);x.fill();
+ x.fillStyle='#0d9488';x.font='900 30px Nunito,system-ui,sans-serif';x.textAlign='center';x.fillText('ALGORİTMA SINAVI · SONUÇ KARTI',w/2,110);
+ x.fillStyle='#0f172a';x.font='900 52px Nunito,system-ui,sans-serif';x.fillText(name,w/2,190);
+ const pct=ok/n,cx=w/2,cy=320,r=82;x.lineWidth=20;x.strokeStyle='#e2e8f0';x.beginPath();x.arc(cx,cy,r,0,Math.PI*2);x.stroke();
+ x.strokeStyle=pct>=.8?'#16a34a':pct>=.5?'#f59e0b':'#ef4444';x.lineCap='round';x.beginPath();x.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.01,pct));x.stroke();
+ x.fillStyle='#0f172a';x.font='900 56px Nunito,system-ui,sans-serif';x.fillText(`${ok}/${n}`,cx,cy+20);
+ const stars=ok>=9?3:ok>=7?2:ok>=5?1:0;x.font='900 44px Nunito,sans-serif';for(let i=0;i<3;i++){x.fillStyle=i<stars?'#f59e0b':'#e2e8f0';x.fillText('★',cx-60+i*60,cy+r+70);}
+ x.fillStyle='#334155';x.font='700 26px Nunito,system-ui,sans-serif';x.fillText(msg,w/2,cy+r+120);
+ x.fillStyle='#64748b';x.font='700 20px Nunito,system-ui,sans-serif';x.fillText(`Labirent Çözen Robot · BlokKod Atölyesi · ${today()}`,w/2,h-62);
+ return c.toDataURL('image/png');}
+$('#btnQuiz').onclick=()=>{sfx.click();startQuiz();};
+/* ================= Çalışma kâğıtları ================= */
+const WSHEETS=[['1-saskin-fare','Şaşkın Fare','rastgele'],['2-sag-el-kurali','Sağ El Kuralı','sagel'],['3-sag-el-sol-el','Sağ El mi, Sol El mi?','solel'],['4-ada-tuzagi','Ada Tuzağı','ada'],['5-yol-kisaltma','Yol Kısaltma','kisaltma'],['6-isaret-birakan-robot','İşaret Bırakan Robot','isaret'],['7-taskin-doldurma','Taşkın Doldurma','flood']];
+const wsModal=new bootstrap.Modal('#wsModal');
+$('#wsList').innerHTML=WSHEETS.map(([f,t,k])=>{const A=ALGO[k];return `<div class="ws-item" style="--ac:${A.c}"><span class="ch-ic"><i class="bi ${A.ic}"></i></span><div class="flex-grow-1"><b>${t}</b><small class="d-block text-body-secondary">1 etkinlik sayfası + 1 cevap anahtarı</small></div><button class="btn-soft" data-ws="${f}"><i class="bi bi-file-earmark-pdf-fill text-danger"></i> PDF</button></div>`;}).join('')+`<div class="ws-item all"><span class="ch-ic" style="background:#0f172a"><i class="bi bi-collection-fill"></i></span><div class="flex-grow-1"><b>Hepsi bir arada</b><small class="d-block text-body-secondary">7 etkinlik + 7 cevap anahtarı (14 sayfa)</small></div><button class="btn-run" data-ws="tum-calisma-kagitlari"><i class="bi bi-download"></i> PDF</button></div>`;
+$('#wsList').addEventListener('click',async e=>{const b=e.target.closest('[data-ws]');if(!b)return;sfx.click();const url=`calisma-kagitlari/${b.dataset.ws}.pdf`,fn=b.dataset.ws+'.pdf';
+ if(DL){try{const r=await fetch(url);if(!r.ok)throw 0;await DL.save({filename:fn,data:await r.blob()});$('#wsNote').textContent=fn+' kaydedildi.';}catch(err){$('#wsNote').textContent='İndirilemedi. Dosya uygulama klasöründeki “calisma-kagitlari” içinde.';}return;}
+ const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.download=fn;document.body.append(a);a.click();a.remove();});
+$('#btnWs').onclick=()=>{sfx.click();$('#wsNote').textContent='';wsModal.show();};
 
 /* ================= Init ================= */
 applyPanel();applyTheme();applyScale();applyVol();refreshWho();if(S())checkBadges(true);renderHome();window.__blokkodReady=true;

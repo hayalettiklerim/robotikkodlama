@@ -590,3 +590,11 @@ body.phone .les-ctl{margin-top:6px;gap:5px}
 body.phone .les-ctl button,body.phone .les-ctl select{height:32px;border-radius:10px;font-size:.8rem}
 body.phone .les-t{max-height:96px;overflow:auto}
 body.phone .les-top .les-badge{font-size:.74rem}
+/* ===== Sınav ve çalışma kâğıtları ===== */
+.qz-top{display:flex;justify-content:space-between;font-weight:800;font-size:.85rem;opacity:.8}
+.qz-q{font-weight:900;font-size:1.08rem;margin:10px 0 4px}
+.qz-card{width:100%;max-width:560px;border-radius:18px;box-shadow:0 14px 34px -14px rgba(0,0,0,.45)}
+.qz-rev{background:var(--bs-tertiary-bg);border-radius:12px;padding:8px 12px;font-size:.86rem}.qz-rev summary{font-weight:800;cursor:pointer}
+.qz-rev>div{padding:6px 0;border-top:1px solid rgba(127,127,127,.18)}.qz-rev>div.ok small{color:#16a34a}.qz-rev>div.no small{color:#dc2626}
+.ws-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:14px;background:var(--bs-tertiary-bg);margin-bottom:6px}
+.ws-item.all{background:color-mix(in srgb,#0d9488 12%,var(--bs-tertiary-bg))}
