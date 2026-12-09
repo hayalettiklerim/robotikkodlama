@@ -15,6 +15,7 @@
 </head>
 <body>
 <canvas id="confetti"></canvas>
+<div class="toast-box" id="toastBox" aria-live="polite"></div>
 
 <nav class="app-nav">
  <div class="container-xxl d-flex align-items-center gap-2 py-2">
@@ -44,6 +45,7 @@
      <span class="hero-stat"><i class="bi bi-coin"></i> <span id="hPts">0</span> puan</span>
      <span class="hero-stat"><i class="bi bi-star-fill text-warning"></i> <span id="hStars">0</span></span>
      <span class="hero-stat"><i class="bi bi-flag-fill"></i> <span id="hDone">0 / 16</span> görev</span>
+     <a class="hero-stat text-decoration-none" href="#badgeSec" id="hBadgeLink"><i class="bi bi-award-fill"></i> <span id="hBadges">0</span> rozet</a>
     </div>
     <div class="progress mb-3" style="max-width:420px"><div class="progress-bar" id="totalBar" style="width:0%"></div></div>
     <div class="d-flex flex-wrap gap-2">
@@ -59,9 +61,18 @@
     <rect x="34" y="98" width="52" height="22" rx="10" fill="#fff" opacity=".9"/><circle cx="8" cy="60" r="8" fill="#fff" opacity=".8"/><circle cx="112" cy="60" r="8" fill="#fff" opacity=".8"/>
    </svg>
   </div>
+  <div id="dailyCard"></div>
   <div class="section-title"><i class="bi bi-robot" style="background:var(--a1)"></i><div><h4 class="m-0">Robot Görevleri</h4><div class="small text-body-secondary">Robotu bayrağa ulaştır, yıldızları topla</div></div></div>
   <div id="loadErr" class="alert alert-danger fw-bold" style="display:none"></div>
   <div class="row g-3" id="levelGrid"><div class="col-12 text-body-secondary">Bölümler yükleniyor…</div></div>
+  <div class="section-title"><i class="bi bi-pencil-square" style="background:#0ea5e9"></i><div><h4 class="m-0">Kendi Labirentini Tasarla</h4><div class="small text-body-secondary">Labirent yap, kodunu arkadaşına gönder; arkadaşının labirentini sen çöz</div></div></div>
+  <div class="glass lab-home mb-2">
+   <div class="d-flex flex-wrap gap-2">
+    <button class="btn-run" id="btnLabNew"><i class="bi bi-plus-lg"></i> Yeni labirent tasarla</button>
+    <button class="btn-soft" id="btnLabCode"><i class="bi bi-qr-code-scan"></i> Arkadaşımın kodunu gir</button>
+   </div>
+   <div class="lab-list mt-2" id="labList"></div>
+  </div>
   <div class="section-title"><i class="bi bi-brush-fill" style="background:var(--a3)"></i><div><h4 class="m-0">Kaplumbağa ile Çizim</h4><div class="small text-body-secondary">Açıları ve döngüleri kullanarak şekiller çiz</div></div></div>
   <div class="row g-3" id="drawGrid"></div>
   <div class="section-title"><i class="bi bi-cpu-fill" style="background:#0d9488"></i><div><h4 class="m-0">Robotik Atölyesi</h4><div class="small text-body-secondary">Karta LED, fan, buzzer, anahtar ve sensör bağla; Arduino gibi kodla</div></div></div>
@@ -70,6 +81,8 @@
   <div class="small fw-bold text-body-secondary mb-2"><i class="bi bi-mortarboard-fill"></i> Önce dersleri izle, sonra görevleri dene</div>
   <div class="row g-3 mb-3" id="dersGrid"></div>
   <div class="row g-3" id="aracGrid"></div>
+  <div class="section-title" id="badgeSec"><i class="bi bi-award-fill" style="background:#d97706"></i><div><h4 class="m-0">Rozetlerim</h4><div class="small text-body-secondary">Görevleri farklı yollarla tamamla, rozetleri topla</div></div></div>
+  <div class="badge-grid" id="badgeGrid"></div>
   <div class="text-center mt-5"><button class="btn btn-link fw-bold text-body-secondary" id="btnTeacherLink"><i class="bi bi-mortarboard"></i> Öğretmen girişi</button></div>
  </div>
 </section>
@@ -85,12 +98,14 @@
   <div class="hud-top" id="hudTop">
    <div class="hud-card">
     <div class="lvl-num" id="gNum">1</div>
-    <div class="hud-title" role="button" id="hudTitle"><div class="d-flex align-items-center gap-2"><h5 id="gTitle">Görev</h5><span class="ck-badge d-none" id="ckBadge">0/0</span></div><div class="hud-desc" id="gDesc"></div></div>
+    <div class="hud-title" role="button" id="hudTitle"><div class="d-flex align-items-center gap-2"><h5 id="gTitle">Görev</h5><span class="ck-badge d-none" id="ckBadge">0/0</span><i class="bi bi-chevron-down hud-more"></i></div><div class="hud-desc" id="gDesc"></div></div>
    </div>
    <div class="hud-tools">
     <div class="seg" id="viewSeg"><button data-v="2" class="on">2B</button><button data-v="3">3B</button></div>
     <button class="hud-btn d-none" id="btnCam" title="Kamera açısı"><i class="bi bi-camera-reels-fill"></i><span class="lbl">Kamera</span></button>
     <button class="hud-btn" id="btnCenter" title="Sahneyi ortala ve yakınlaştırmayı sıfırla"><i class="bi bi-bullseye"></i><span class="lbl">Ortala</span></button>
+    <button class="hud-btn line-tool" id="btnLineDraw" title="Çizgi çiz"><i class="bi bi-pencil-fill"></i><span class="lbl">Çiz</span></button>
+    <button class="hud-btn line-tool" id="btnLineClear" title="Çizgiyi sil"><i class="bi bi-eraser-fill"></i><span class="lbl">Sil</span></button>
     <button class="hud-btn" id="btnSerial" title="Seri ekran"><i class="bi bi-terminal"></i><span class="lbl">Seri ekran</span></button>
     <button class="hud-btn" id="btnChar" title="Karakter seç"><i class="bi bi-person-bounding-box"></i><span class="lbl">Karakter</span></button>
     <button class="btn-hint" id="btnHint"><i class="bi bi-lightbulb-fill"></i> <span id="hintLbl">İpucu</span></button>
@@ -106,10 +121,17 @@
    <div class="status" id="status"><i class="bi bi-info-circle-fill"></i><span>Hazır!</span></div>
   </div>
 
+  <div class="fail-bubble d-none" id="failBubble" role="alert">
+   <div class="fb-ic"><i class="bi bi-chat-heart-fill"></i></div>
+   <div class="fb-body"><b id="fbTitle">Hmm…</b><div id="fbText"></div>
+    <div class="fb-btns"><button class="btn-soft" id="fbStep"><i class="bi bi-skip-end-fill"></i> Adım adım izle</button><button class="btn-run" id="fbOk">Tamam</button></div></div>
+  </div>
+
   <aside class="code-panel" id="codePanel" aria-label="Kod paneli">
    <div class="cp-resize" id="cpResize" title="Paneli genişlet / daralt"><span></span></div>
    <div class="cp-head">
     <span class="cp-title"><i class="bi bi-code-square"></i> Kod</span>
+    <span class="cp-count" id="cpCount"></span>
     <label class="cp-op" title="Saydamlık"><i class="bi bi-transparency"></i><input type="range" id="cpOp" min="15" max="100" aria-label="Panel saydamlığı"></label>
     <button class="cp-ic" id="cpFade" title="Çalışırken saydamlaş"><i class="bi bi-magic"></i></button>
     <button class="cp-ic" id="btnCode" title="Kodu gör"><i class="bi bi-braces"></i></button>
@@ -143,6 +165,7 @@
      <button data-s="1" class="on" title="Normal"><i class="bi bi-speedometer2"></i></button>
      <button data-s="2" title="Hızlı"><i class="bi bi-lightning-charge-fill"></i></button>
     </div>
+    <button class="btn-soft" id="btnStep" title="Adım adım çalıştır: her basışta bir blok"><i class="bi bi-skip-end-fill"></i></button>
     <button class="btn-soft" id="btnReset" title="Başa al"><i class="bi bi-arrow-counterclockwise"></i></button>
     <button class="btn-soft btn-stop" id="btnStop" disabled title="Durdur"><i class="bi bi-stop-fill"></i></button>
     <button class="btn-run" id="btnRun"><i class="bi bi-play-fill"></i> <span class="lbl">Çalıştır</span></button>
@@ -238,14 +261,52 @@
 <!-- Win -->
 <div class="modal fade" id="winModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-2 text-center"><div class="modal-body">
  <div class="win-stars mb-1" id="winStars"></div><h3 id="winTitle">Harika!</h3><div class="win-pts mb-2" id="winPts"></div>
- <p class="text-body-secondary mb-3" id="winText"></p>
+ <p class="text-body-secondary mb-2" id="winText"></p><div id="winExtra" class="mb-3"></div>
  <div class="d-flex gap-2 justify-content-center flex-wrap">
   <button class="btn-soft" data-bs-dismiss="modal"><i class="bi bi-arrow-repeat"></i> Tekrar dene</button>
   <button class="btn-soft" id="winHome"><i class="bi bi-grid-fill"></i> Görevler</button>
   <button class="btn-run" id="winNext">Sonraki <i class="bi bi-arrow-right"></i></button>
+  <button class="btn-run d-none" id="winLab"><i class="bi bi-share-fill"></i> Tasarıma dön ve paylaş</button>
   <button class="btn-run d-none" id="winCert"><i class="bi bi-award-fill"></i> Sertifikanı al</button>
  </div>
 </div></div></div></div>
+
+<!-- Labirent tasarla -->
+<div class="modal fade" id="labModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h4 class="modal-title"><i class="bi bi-pencil-square" style="color:#0ea5e9"></i> Labirent Tasarla</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2">
+  <div class="lab-row"><input class="form-control fw-bold" id="labName" maxlength="28" placeholder="Labirentin adı (ör. Ayşe’nin Labirenti)"></div>
+  <div class="lab-row d-flex flex-wrap gap-2 align-items-center">
+   <span class="lab-st"><b>Genişlik</b><button data-sz="c-">−</button><span id="labCols">6</span><button data-sz="c+">+</button></span>
+   <span class="lab-st"><b>Yükseklik</b><button data-sz="r-">−</button><span id="labRows">4</span><button data-sz="r+">+</button></span>
+   <select class="form-select form-select-sm w-auto fw-bold" id="labBlocks" aria-label="Kullanılacak bloklar"><option value="B">Bloklar: İleri ve dönüşler</option><option value="L">Bloklar: + Tekrarla</option><option value="A" selected>Bloklar: + Tekrarla, Eğer, Bayrağa kadar</option></select>
+  </div>
+  <div class="lab-tools" id="labTools">
+   <button data-t="#" class="on"><i class="bi bi-bricks"></i> Duvar</button><button data-t="."><i class="bi bi-eraser"></i> Yol</button><button data-t="S"><i class="bi bi-robot"></i> Robot</button><button data-t="G"><i class="bi bi-flag-fill"></i> Bayrak</button><button data-t="*"><i class="bi bi-star-fill"></i> Yıldız</button>
+  </div>
+  <div class="d-flex align-items-center gap-2 mb-2 small fw-bold"><span>Robotun baktığı yön:</span><div class="lab-dir" id="labDir"><button data-d="0" class="on">→</button><button data-d="1">↓</button><button data-d="2">←</button><button data-d="3">↑</button></div></div>
+  <div class="lab-grid-wrap"><div class="lab-grid" id="labGrid"></div></div>
+  <div class="lab-msg mt-2" id="labMsg"></div>
+  <div class="lab-share d-none mt-2" id="labShare">
+   <div class="small fw-bold mb-1"><i class="bi bi-send-fill"></i> Arkadaşına bu bağlantıyı ya da kodu gönder:</div>
+   <div class="input-group mb-2"><input class="form-control form-control-sm" id="labLink" readonly><button class="btn btn-sm btn-primary fw-bold" id="labCopyLink"><i class="bi bi-clipboard"></i> Kopyala</button></div>
+   <div class="input-group"><input class="form-control form-control-sm font-monospace" id="labCodeOut" readonly><button class="btn btn-sm btn-outline-primary fw-bold" id="labCopyCode"><i class="bi bi-clipboard"></i> Kod</button></div>
+   <button class="btn-soft mt-2 d-none" id="labNativeShare"><i class="bi bi-share-fill"></i> Paylaş (WhatsApp, e-posta…)</button>
+  </div>
+ </div>
+ <div class="modal-footer border-0 pt-0 flex-wrap gap-2">
+  <button class="btn-soft" id="labClear"><i class="bi bi-trash3"></i> Temizle</button>
+  <button class="btn-soft" id="labTest"><i class="bi bi-play-fill"></i> Kendin dene</button>
+  <button class="btn-run" id="labSave"><i class="bi bi-share-fill"></i> Kaydet ve paylaş</button>
+ </div>
+</div></div></div>
+
+<!-- Arkadaş kodu -->
+<div class="modal fade" id="labCodeModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h5 class="modal-title"><i class="bi bi-qr-code-scan"></i> Arkadaşının labirenti</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-0"><p class="small text-body-secondary">Arkadaşının gönderdiği bağlantıyı ya da kodu buraya yapıştır.</p><textarea class="form-control font-monospace" id="labCodeIn" rows="3" placeholder="https://…#lab=… ya da kod"></textarea><div class="text-danger small fw-bold mt-1" id="labCodeErr"></div></div>
+ <div class="modal-footer border-0"><button class="btn-run" id="labCodeGo"><i class="bi bi-play-fill"></i> Oyna</button></div>
+</div></div></div>
 
 <!-- About -->
 <div class="modal fade" id="aboutModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><div class="modal-content p-2">
