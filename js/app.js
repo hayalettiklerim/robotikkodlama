@@ -4,17 +4,17 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const escH=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>new Date().toLocaleDateString('tr-TRK',{day:'2-digit',month:'long',year:'numeric'});
-const TEACHER_PW='a1s2d3', MAX_ANSWERS=3, START_POINTS=20;
+const TEACHER_PW='a1s2d3', MAX_ANSWERS=3, START_POINTS=1000;
 
 /* ================= Storage ================= */
 const KEY='blokkod_atolyesi_v2';
 const DEFSET={theme:'klasik',fs:1,zoom:1,vol:70,muted:false,music:false,view3d:false,char:'robot',cpo:.88,cpw:null,cph:null,cpOpen:true,autoFade:true,dock:'auto',bz:null};
-const newProfile=name=>({name,points:START_POINTS,stars:{},best:{},progs:{},circuits:{},hints:{},answers:[],created:Date.now(),certDate:null});
+const newProfile=name=>({name,p1000:1,points:START_POINTS,stars:{},best:{},progs:{},circuits:{},hints:{},answers:[],created:Date.now(),certDate:null});
 let P={students:{},current:null,tprof:null,settings:{...DEFSET},school:'',teacherName:'',certs:[]};
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d){Object.assign(P,d);P.settings={...DEFSET,...(d.settings||{})};}}catch(e){}
 const norm=p=>Object.assign(newProfile(p.name||'Öğrenci'),p);
-Object.keys(P.students).forEach(k=>P.students[k]=norm(P.students[k]));
-P.tprof=norm(P.tprof||{name:'Öğretmen'});P.certs=P.certs||[];
+Object.keys(P.students).forEach(k=>{const q=P.students[k];if(!q.p1000){q.points=(q.points||0)+980;q.p1000=1;}P.students[k]=norm(q);});
+if(P.tprof&&!P.tprof.p1000){P.tprof.points=(P.tprof.points||0)+980;P.tprof.p1000=1;}P.tprof=norm(P.tprof||{name:'Öğretmen'});P.certs=P.certs||[];
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 let teacher=false;
 const S=()=>teacher?P.tprof:(P.students[P.current]||null);
@@ -312,11 +312,11 @@ const progKey=()=>mode==='maze'?'m'+cur:mode==='draw'?'d'+DRAWS[cur].id:mode==='
 function countBlocks(ns){return ns.reduce((s,n)=>s+1+(n.body?countBlocks(n.body):0)+(n.else?countBlocks(n.else):0),0);}
 
 /* ================= Block factory ================= */
-const stepper=(v,min,max,st)=>`<span class="stepper" data-min="${min}" data-max="${max}" data-step="${st}"><button type="button" data-d="-1" aria-label="Azalt">−</button><span class="val">${v}</span><button type="button" data-d="1" aria-label="Artır">+</button></span>`;
+const stepper=(v,min,max,st)=>`<span class="stepper" data-min="${min}" data-max="${max}" data-step="${st}"><button type="button" data-d="-1" aria-label="Azalt">−</button><input class="val" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}" aria-label="Sayı" style="--w:${String(v).length}"><button type="button" data-d="1" aria-label="Artır">+</button></span>`;
 function makeBlock(spec){
  if(typeof spec==='string')spec={t:spec};
  const d=BLOCKS[spec.t],el=document.createElement('div');
- el.className='blk cat-'+d.cat+(d.container?' container':'');el.dataset.type=spec.t;
+ el.className='blk cat-'+d.cat+(d.container?' container':'');el.dataset.type=spec.t;if(spec.say)el.dataset.say=spec.say;
  let h=`<i class="bi ${d.icon}"></i><span>${d.label}</span>`;
  switch(spec.t){
   case 'repeat':h+=stepper(spec.n??3,2,20,1)+'<span>kez</span>';break;
@@ -326,7 +326,7 @@ function makeBlock(spec){
   case 'dwrite':h+=pinSel('dig',spec.pin)+`<select class="lv" aria-label="Durum"><option value="1"${spec.v!==0?' selected':''}>AÇ (YÜKSEK)</option><option value="0"${spec.v===0?' selected':''}>KAPAT (DÜŞÜK)</option></select>`;break;
   case 'awrite':h+=pinSel('pwm',spec.pin)+stepper(spec.n??255,0,255,15);break;
   case 'tone':h+=pinSel('dig',spec.pin)+`<select class="note" aria-label="Nota">${NOTES.map(([f,nm])=>`<option value="${f}"${(spec.note||523)==f?' selected':''}>${nm}</option>`).join('')}</select>`+stepper(spec.n??300,100,2000,100)+'<span>ms</span>';break;
-  case 'wait':h+=stepper(spec.n??1000,100,5000,100)+'<span>ms</span>';break;
+  case 'wait':{const v=spec.n??1000;h+=stepper(v,50,60000,100)+`<span>ms</span><span class="sec">= ${(v/1000).toLocaleString('tr')} sn</span>`;break;}
   case 'serial':h+=pinSel('any',spec.pin);break;
   case 'cmotor':h+=`<select class="mot" aria-label="Motor">${MOTS.map(([k,v])=>`<option value="${k}"${(spec.mot||'ileri')===k?' selected':''}>${v}</option>`).join('')}</select>`;break;
   case 'pthr':h+=stepper(spec.n??100,0,100,10)+'<span>%</span>';break;
@@ -355,7 +355,8 @@ function parse(slot){
  if(!slot)return[];
  return [...slot.children].filter(c=>c.classList.contains('blk')).map(el=>{
   const head=el.querySelector(':scope>.blk-head'),n={t:el.dataset.type,el};
-  const v=head.querySelector('.val');if(v)n.n=+v.textContent;
+  const v=head.querySelector('.val');if(v){const st=v.parentElement;n.n=clamp(Math.round(+v.value)||+st.dataset.min,+st.dataset.min,+st.dataset.max);}
+  if(el.dataset.say)n.say=el.dataset.say;
   const c=head.querySelector('select.cond');if(c)n.cond=c.value;
   const a=head.querySelector('select.angle');if(a)n.angle=+a.value;
   const co=head.querySelector('select.color');if(co)n.color=co.value;
@@ -391,6 +392,7 @@ ws.addEventListener('click',e=>{
  const del=e.target.closest('.blk-del');
  if(del){const b=del.closest('.blk'),wasActive=b.contains(activeSlot);b.style.transform='scale(.8)';b.style.opacity='0';sfx.del();setTimeout(()=>{const p=b.parentElement;b.remove();if(wasActive)setActive(p);changed();},150);return;}
  const sb=e.target.closest('.stepper button');
+ if(sb){const st=sb.parentElement,v=st.querySelector('.val');v.value=clamp((Math.round(+v.value)||0)+(+sb.dataset.d)*(+st.dataset.step),+st.dataset.min,+st.dataset.max);fixVal(v);sfx.click();changed();return;}
  if(sb){const st=sb.parentElement,v=st.querySelector('.val');v.textContent=clamp(+v.textContent+(+sb.dataset.d)*(+st.dataset.step),+st.dataset.min,+st.dataset.max);sfx.click();changed();return;}
  if(e.target.closest('select,.stepper,input'))return;
  const head=e.target.closest('.blk-head');
@@ -398,12 +400,14 @@ ws.addEventListener('click',e=>{
  const mid=e.target.closest('.blk-mid');if(mid){setActive(mid.parentElement.querySelector(':scope>.slot.else'));return;}
  setActive(e.target.closest('.slot')||root);
 });
-ws.addEventListener('change',e=>{const o=e.target.closest('select.op');if(o){const nv=o.parentElement.querySelector('input.numv');if(nv)nv.style.display=o.value[0]==='='?'none':'';}const s=e.target.closest('select.color');if(s)s.previousElementSibling.style.background=COLORS[s.value][1];changed();});
+function fixVal(v){const st=v.parentElement;let x=Math.round(+v.value);if(isNaN(x))x=+st.dataset.min;x=clamp(x,+st.dataset.min,+st.dataset.max);v.value=x;v.style.setProperty('--w',String(x).length);const sec=st.parentElement.querySelector('.sec');if(sec)sec.textContent='= '+(x/1000).toLocaleString('tr')+' sn';}
+ws.addEventListener('input',e=>{const v=e.target.closest('input.val');if(v){v.style.setProperty('--w',Math.max(1,v.value.length));const sec=v.parentElement.parentElement.querySelector('.sec');if(sec&&v.value)sec.textContent='= '+((+v.value)/1000).toLocaleString('tr')+' sn';}});
+ws.addEventListener('change',e=>{const iv=e.target.closest('input.val');if(iv)fixVal(iv);const o=e.target.closest('select.op');if(o){const nv=o.parentElement.querySelector('input.numv');if(nv)nv.style.display=o.value[0]==='='?'none':'';}const s=e.target.closest('select.color');if(s)s.previousElementSibling.style.background=COLORS[s.value][1];changed();});
 let saveT;
 function changed(){
  const ns=parse(root);updateInfo(ns);
  if(!$('#codeView').classList.contains('d-none'))renderCode(ns);
- const st=S(),k=progKey();clearTimeout(saveT);saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
+ const st=S(),k=progKey();clearTimeout(saveT);if(!DEMO)saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
  $$('.blk.error',ws).forEach(b=>b.classList.remove('error'));
 }
 function renderPalette(types){
@@ -1043,7 +1047,7 @@ function checkList(){const L=ROBO[cur];return (L.rules||[]).map((r,i)=>({txt:r.t
 let ckT=0;
 function updateChecklist(){
  if(mode!=='robo'&&mode!=='arac')return;const L=curItem(),cl=mode==='robo'?checkList():(VH?aracChecks().map(([txt,ok])=>({txt,ok})):[]),done=cl.filter(c=>c.ok).length;
- $('#gDesc').innerHTML=escH(L.desc)+(cl.length?'<div class="ck-list">'+cl.map(c=>`<div class="ck${c.ok?' ok':''}"><i class="bi ${c.ok?'bi-check-circle-fill':'bi-circle'}"></i> ${escH(c.txt)}</div>`).join('')+'</div>':'');
+ $('#gDesc').innerHTML=escH(L.desc)+(cl.length?'<div class="ck-list">'+cl.map(c=>`<div class="ck${c.ok?' ok':''}"><i class="bi ${c.ok?'bi-check-circle-fill':'bi-circle'}"></i> ${escH(c.txt)}</div>`).join('')+'</div>':'')+(mode==='arac'&&L.info&&L.info.length?'<div class="ck-info">'+L.info.map(t=>`<div><i class="bi bi-info-circle-fill"></i> ${escH(t)}</div>`).join('')+'</div>':'');
  const b=$('#ckBadge');b.classList.toggle('d-none',!cl.length);b.textContent=done+'/'+cl.length;b.classList.toggle('full',cl.length&&done===cl.length);
 }
 
@@ -1314,6 +1318,8 @@ function drawCarWorld(c,L,k,noVeh){
  c.strokeStyle=th.dark?'rgba(148,163,184,.15)':'rgba(100,116,139,.15)';c.lineWidth=1;for(let x=50;x<W.w;x+=50){c.beginPath();c.moveTo(x,0);c.lineTo(x,W.h);c.stroke();}for(let y=50;y<W.h;y+=50){c.beginPath();c.moveTo(0,y);c.lineTo(W.w,y);c.stroke();}
  (W.road||[]).forEach(([x0,y0,x1,y1])=>{c.strokeStyle='#64748b';c.lineWidth=74;c.lineCap='round';c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();});
  (W.road||[]).forEach(([x0,y0,x1,y1])=>{c.strokeStyle='#f8fafc';c.lineWidth=3;c.setLineDash([16,14]);c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();c.setLineDash([]);});
+ (W.measures||[]).forEach(([x0,y0,x1,y1,t])=>{c.save();c.strokeStyle='#7c3aed';c.fillStyle='#7c3aed';c.lineWidth=2.5;c.beginPath();c.moveTo(x0,y0);c.lineTo(x1,y1);c.stroke();const a=Math.atan2(y1-y0,x1-x0);[[x0,y0,a+Math.PI],[x1,y1,a]].forEach(([x,y,b])=>{c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(b-.4)*12,y-Math.sin(b-.4)*12);c.lineTo(x-Math.cos(b+.4)*12,y-Math.sin(b+.4)*12);c.closePath();c.fill();});
+  const mx=(x0+x1)/2,my=(y0+y1)/2;c.font=F2(900,17);const tw=c.measureText(t).width+14;c.fillStyle='#fff';rr(c,mx-tw/2,my-13,tw,24,8);c.fill();c.strokeStyle='#7c3aed';c.lineWidth=2;c.stroke();c.fillStyle='#5b21b6';c.textAlign='center';c.fillText(t,mx,my+5);c.restore();});
  if(W.zone){const z=W.zone;c.fillStyle='rgba(34,197,94,.3)';c.fillRect(z.x-z.w/2,z.y-z.h/2,z.w,z.h);c.strokeStyle='#16a34a';c.lineWidth=3;c.setLineDash([10,6]);c.strokeRect(z.x-z.w/2,z.y-z.h/2,z.w,z.h);c.setLineDash([]);c.font=F2(900,22);c.fillStyle='#15803d';c.textAlign='center';c.fillText('PARK',z.x,z.y+8);}
  if(W.line){const Ln=W.line;c.strokeStyle='#0f172a';c.lineWidth=Ln.w;c.beginPath();c.ellipse(Ln.cx,Ln.cy,Ln.rx,Ln.ry,0,0,7);c.stroke();c.fillStyle='#ef4444';c.fillRect(Ln.cx-2,Ln.cy-Ln.ry-12,4,24);}
  (W.obst||[]).forEach(o=>{c.save();c.shadowColor='rgba(0,0,0,.3)';c.shadowBlur=10;c.shadowOffsetY=5;c.fillStyle='#f97316';rr(c,o.x,o.y,o.w,o.h,6);c.fill();c.restore();
@@ -1507,8 +1513,9 @@ function mjReq(ids){if(!MJS.kit)verr('Kit araca takılı değil! Atölyede “Mo
 function mjChecks(){const L=AL(),need=NEED[L.id]||[],n=need.filter(i=>mjHas(i)).length;return[[`${KITS[L.veh][0]}’i ${KITS[L.veh][1].toLocaleLowerCase('tr')} aracına tak`,MJS.kit===L.veh],[`Gerekli parçaları kite bağla (${n}/${need.length})`,MJS.kit===L.veh&&n===need.length]];}
 const aracChecks=()=>[...mjChecks(),...AL().ck(VH)];
 function loadMontaj(o){MJS={kit:o&&o.kit||null,parts:new Set(o&&o.parts||[])};}
-function saveMontaj(){const st=S();if(!st||mode!=='arac')return;st.circuits=st.circuits||{};st.circuits[progKey()]={kit:MJS.kit,parts:[...MJS.parts]};save();}
-function montajChanged(){saveMontaj();renderMontaj();updateChecklist();draw();if(use3())rebuild3d();}
+function saveMontaj(){const st=S();if(!st||mode!=='arac'||DEMO)return;st.circuits=st.circuits||{};st.circuits[progKey()]={kit:MJS.kit,parts:[...MJS.parts]};save();}
+function montajChanged(){saveMontaj();renderMontaj();updateChecklist();draw();if(use3())rebuild3d();
+ if(!DEMO&&mode==='arac'){const ok=mjChecks().every(c=>c[1]);if(ok&&!montajChanged.was){setTimeout(()=>{setStatus('ok','Montaj tamam! Şimdi <b>Kod</b> sekmesinde programını yaz, sonra <b>Çalıştır</b>’a bas.');setTab('kod');},700);}montajChanged.was=ok;}}
 function toggleKit(k){const L=AL();
  if(MJS.kit===k){MJS.kit=null;const n=MJS.parts.size;MJS.parts.clear();sfx.del();setStatus('info',`${KITS[k][0]} söküldü${n?`; bağlı ${n} parça da çıkarıldı`:''}.`);montajChanged();return;}
  if(k!==L.veh){sfx.err();setStatus('err',`${KITS[k][0]} ${KITS[k][1].toLocaleLowerCase('tr')} içindir. Bu araca (${KITS[L.veh][1]}) ${KITS[L.veh][0]} uyar.`);return;}
@@ -1553,6 +1560,71 @@ mjc.addEventListener('click',e=>{const r=mjc.getBoundingClientRect(),x=(e.client
  let best=null,bd=24;M.parts.forEach(([id])=>{const sp=M.slots[id];(Array.isArray(sp[0])?sp:[sp]).forEach(([px,py])=>{const d=Math.hypot(x-px,y-py);if(d<bd){bd=d;best=id;}});});if(best)togglePart(best);});
 new ResizeObserver(()=>drawMontaj()).observe(mjc);
 
+/* ================= Araç Kitleri: Anlatım dersleri ================= */
+const sy=(o,say)=>Object.assign({},o,{say});
+const DERS=[
+ {id:'d1',level:'Kolay',color:'#16a34a',icon:'bi-car-front-fill',title:'Araba nasıl gider?',a:0,montaj:{kit:'car',parts:['motorL','motorR','pil']},
+  slides:[['bi-cpu-fill','Kit, aracın küçük bilgisayarıdır. <b>Basit Kit</b>’i arabaya takarız; tekerlek motorlarını ve pili kite bağlarız.'],
+   ['bi-gear-wide-connected','<b>Motorlar</b> bloğu tekerleklere ne yapacaklarını söyler: <b>İleri</b>, <b>Geri</b>, <b>Sola dön</b>, <b>Sağa dön</b> ya da <b>Dur</b>.'],
+   ['bi-stopwatch','<b>Bekle</b> bloğu, motorlar çalışırken ne kadar zaman geçeceğini söyler. <b>1000 ms = 1 saniye</b>. Kutuya kendi sayını yazabilirsin.'],
+   ['bi-rulers','Araba <b>1 saniyede 60 cm</b> gider. 4 saniye beklersek: <b>4 × 60 = 240 cm</b>. PARK alanının ortası 250 cm ileride. Hadi izleyelim!']],
+  prog:[sy(xcm('ileri'),'1. adım: Motorlar İLERİ. Tekerlekler dönmeye başladı, araba hareket ediyor!'),sy(xwt(4000),'2. adım: 4000 ms (4 saniye) bekliyoruz. Araba bu sürede 4 × 60 = 240 cm gidecek…'),sy(xcm('dur'),'3. adım: Motorlar DUR. Araba tam PARK alanında durdu!')],
+  end:'Harika! Sıra sende: “İlk Sürüş” görevinde aynı blokları kendin kur. İpucu: süreyi değiştirirsen araba daha az ya da daha çok gider.'},
+ {id:'d2',level:'Orta',color:'#0284c7',icon:'bi-broadcast',title:'Sensörler ve “Eğer”',a:2,montaj:{kit:'car',parts:['motorL','motorR','pil','dist']},runMs:13000,
+  slides:[['bi-broadcast','<b>Mesafe sensörü</b> arabanın önündeki engele kaç <b>cm</b> olduğunu ölçer. Alttaki “Sensörler” kutusunda bu sayıyı canlı görürsün.'],
+   ['bi-signpost-split-fill','<b>Eğer</b> bloğu bir soru sorar: “Mesafe 40’tan küçük mü?” Cevap <b>evet</b> ise üst kısım, <b>hayır</b> ise “değilse” kısmı çalışır.'],
+   ['bi-arrow-repeat','<b>Sürekli tekrarla</b> bu soruyu saniyede onlarca kez yeniden sorar. Araba kendi kararını kendisi verir: buna <b>otonom</b> denir. İzle!']],
+  prog:[sy(fv([sy(xvf('mesafe','<',40,[sy(xcm('sag'),'Engel 40 cm’den yakın! Çarpmamak için SAĞA dönüyoruz.'),sy(xwt(400),'0,4 saniye dönmeye devam… (yaklaşık 36°)')],[sy(xcm('ileri'),'Yol açık (mesafe 40 cm’den büyük). İLERİ gidiyoruz.')]),'Sensör ölçüyor: önümde 40 cm’den yakın engel var mı?')]),'Sürekli tekrarla: aynı soruyu tekrar tekrar soruyoruz.')],
+  end:'Süper! Araba sensörle kendi yolunu buldu. Sıra sende: “Engelden Kaçan Araba” görevini dene. Sayıyı 40 yerine 60 yaparsan araba daha erken döner.'},
+ {id:'d3',level:'Zor',color:'#7c3aed',icon:'bi-fan',title:'Otonom drone uçuşu',a:9,montaj:{kit:'drone',parts:['motors','bat','tof','cam']},
+  slides:[['bi-fan','Drone <b>4 motorla</b> havada durur. <b>Kalk</b> bloğu onu 1 m yükseğe çıkarır, <b>İn</b> bloğu yere indirir.'],
+   ['bi-bullseye','<b>Engel sensörü</b> öndeki duvara kaç <b>metre</b> olduğunu ölçer. <b>Alt kamera</b> yeşil iniş alanının üstünde olup olmadığını görür (1 = görüyor, 0 = görmüyor).'],
+   ['bi-diagram-3','İç içe iki <b>Eğer</b> ile drone her adımda düşünür: 1) Hedefin üstündeysem → İN. 2) Duvar 1,5 m’den yakınsa → 1 m YÜKSEL. 3) Değilse → 1 m İLERİ UÇ.']],
+  prog:[sy(xD('dtake'),'Kalk: drone 1 m yükseğe çıkıyor.'),sy(fv([sy(xvf('hedefAlan','=1',0,[sy(xD('dland'),'Kamera yeşil alanı gördü! İNİYORUZ.')],[sy(xvf('engel','<',1.5,[sy(xup(1),'Duvar 1,5 m’den yakın! 1 m YÜKSELİYORUZ.')],[sy(xfw(1),'Önümüz açık: 1 m İLERİ uçuyoruz.')]),'Engel sensörü: duvar yakın mı?')]),'Alt kamera: hedef alanın üstünde miyim?')]),'Sürekli tekrarla: her adımda yeniden düşün.')],
+  end:'Muhteşem! Drone duvarı algıladı, üstünden geçti ve hedefe indi. Sıra sende: “Engel Sensörlü Drone” görevini dene.'},
+];
+let DEMO=null,sayLast='',sayT=0;
+function dersSay(t){const now=performance.now();if(!DEMO||t===sayLast||now-sayT<650)return;sayLast=t;sayT=now;$('#dersText').innerHTML=`<i class="bi bi-chat-quote-fill"></i> ${escH(t)}`;$('#dersCard').classList.remove('pulse');void $('#dersCard').offsetWidth;$('#dersCard').classList.add('pulse');}
+function openDers(j){
+ const D=DERS[j];openGame('arac',D.a,{ders:true});DEMO={j,D,slide:0,phase:'slides'};arena.classList.add('ders');
+ loadMontaj(D.montaj);montajChanged();loadProgram(D.prog);setTab('kod');updateInfo();renderDers();
+ $('#gTitle').textContent='Ders: '+D.title;setStatus('info','Anlatımı oku, sonra <b>İzle</b> düğmesine bas.');setTimeout(sizeCanvas,50);
+}
+function renderDers(){
+ if(!DEMO)return;const{D,slide,phase}=DEMO,c=$('#dersCard'),n=D.slides.length;
+ let h=`<div class="dc-top"><span class="dc-lv" style="background:${D.color}">${D.level}</span><b>${escH(D.title)}</b><button class="dc-x" data-dc="close" aria-label="Dersi kapat"><i class="bi bi-x-lg"></i></button></div>`;
+ if(phase==='slides'){const[ic,tx]=D.slides[slide];
+  h+=`<div class="dc-slide"><i class="bi ${ic}" style="color:${D.color}"></i><div id="dersText">${tx}</div></div><div class="dc-foot"><div class="dc-dots">${D.slides.map((_,i)=>`<span class="${i===slide?'on':''}"></span>`).join('')}</div>
+   ${slide?'<button class="btn-soft" data-dc="prev"><i class="bi bi-chevron-left"></i> Geri</button>':''}${slide<n-1?'<button class="btn-run" data-dc="next">İleri <i class="bi bi-chevron-right"></i></button>':'<button class="btn-run" data-dc="play"><i class="bi bi-play-fill"></i> İzle</button>'}</div>`;}
+ else if(phase==='run')h+=`<div class="dc-slide run"><div id="dersText"><i class="bi bi-hourglass-split"></i> Program başlıyor… Çalışan blok panelde sarı parlıyor.</div></div>`;
+ else h+=`<div class="dc-slide"><i class="bi bi-trophy-fill" style="color:#f59e0b"></i><div id="dersText">${escH(D.end)}</div></div><div class="dc-foot"><button class="btn-soft" data-dc="replay"><i class="bi bi-arrow-repeat"></i> Tekrar izle</button>${DEMO.j<DERS.length-1?'<button class="btn-soft" data-dc="nextders">Sonraki ders <i class="bi bi-chevron-right"></i></button>':''}<button class="btn-run" data-dc="task"><i class="bi bi-flag-fill"></i> Göreve geç</button></div>`;
+ c.innerHTML=h;
+}
+$('#dersCard').addEventListener('click',e=>{const b=e.target.closest('[data-dc]');if(!b||!DEMO)return;const a=b.dataset.dc;sfx.click();
+ if(a==='next'){DEMO.slide++;renderDers();}else if(a==='prev'){DEMO.slide--;renderDers();}
+ else if(a==='play'||a==='replay'){DEMO.phase='run';sayLast='';renderDers();setTimeout(sizeCanvas,30);runProgram();if(DEMO.D.runMs){const tok=DEMO.tok=Math.random();setTimeout(()=>{if(DEMO&&DEMO.tok===tok&&running)stopFlag=true;},DEMO.D.runMs);}}
+ else if(a==='task'){const i=DEMO.D.a;endDers();openGame('arac',i);}
+ else if(a==='nextders'){const j=DEMO.j+1;endDers();openDers(j);}
+ else if(a==='close'){endDers();goHome();}});
+function endDers(){if(DEMO){const st=S();if(st){st.ders=st.ders||{};}}DEMO=null;arena.classList.remove('ders');}
+function dersFinished(){if(!DEMO)return;const st=S();if(st){st.ders=st.ders||{};st.ders[DEMO.D.id]=1;save();}DEMO.phase='done';renderDers();sfx.win();confetti();setStatus('ok','Ders tamamlandı!');setTimeout(sizeCanvas,30);}
+
+const INFO={surus:['Araba 1 saniyede 60 cm gider.','PARK alanının ortası 250 cm ileride.','Bekle: 1000 ms = 1 saniye, 4000 ms = 4 saniye.'],
+ viraj:['Viraja kadar 300 cm var: 300 ÷ 60 = 5 saniye.','“Sağa dön” 1 saniyede 90° döndürür.','Virajdan PARK alanına 210 cm var: 3,5 saniye.'],
+ engelkac:['Mesafe sensörü öndeki engele kaç cm olduğunu ölçer.','40 cm’den yakınsa dönmek güvenlidir.','Hedef: 10 saniye çarpmadan sür, 4 m (400 cm) yol al.'],
+ cizgi:['Çizgi iki sensörün arasında kalmalı.','Sensör çizgiyi görünce 1, görmezse 0 verir.','Sol sensör 1 ise sola, sağ sensör 1 ise sağa dön.'],
+ kalkis:['Uçak her saniye 4 m/s hızlanır (en çok 40 m/s).','22 m/s’ye ulaşmadan kalkamaz: yaklaşık 6 saniye.','Tırmanırken saniyede en çok 6 m yükselir.'],
+ inis:['Pist 250 m geride başlar ve 600 m uzunluğundadır.','Güç 50 → hız 20 m/s olur.','Aşağı dümenle saniyede 3 m alçalırsın: 40 m ≈ 13 saniye.'],
+ otopilot:['Hedef irtifa: 40 ile 60 m arası.','İrtifa 50’den küçükse tırman, değilse alçal.','15 saniye bu aralıkta kalmalısın.'],
+ dronekalk:['Kalk bloğu drone’u 1 m yükseğe çıkarır.','5 m için 4 m daha yükselmelisin.','İn bloğu drone’u bulunduğu yere indirir.'],
+ halka:['Halkalar yerden 3 m yükseklikte.','Karenin her kenarı 4 m.','Kare = 4 kenar + 4 kez sağa 90°.'],
+ droneengel:['Duvar 4,5 m yüksek ve 8 m ileride.','Engel sensörü metre olarak ölçer.','Yeşil hedef alan duvarın 5 m arkasında.'],
+ kesif:['SİHA 60 m yükseğe kalkar.','Kamera 45 m çevresindeki hedefi görür.','Noktalar arası yaklaşık 250 m.'],
+ devriye:['Her metre bataryanın %0,05’ini harcar (250 m ≈ %12,5).','Batarya %30’un altına düşünce üsse dön.','Batarya %0 olursa SİHA düşer!']};
+ARAC.forEach(a=>a.info=INFO[a.id]||[]);
+ARAC[0].world.measures=[[80,215,330,215,'250 cm']];
+ARAC[1].world.measures=[[80,38,380,38,'300 cm'],[462,100,462,310,'210 cm']];
+
 /* ================= Interpreter ================= */
 function mark(el,on){if(el)el.classList.toggle('running',on);}
 async function exec(ns){
@@ -1560,6 +1632,7 @@ async function exec(ns){
   if(stopFlag)throw{type:'stop'};
   if(mode!=='robo'&&mode!=='arac'&&++steps>1500)throw{type:'limit',el:n.el};
   const leaf=!BLOCKS[n.t].container;
+  if(DEMO&&n.say)dersSay(n.say);
   if(leaf)mark(n.el,true);else n.el.classList.add('inside');
   try{
    switch(n.t){
@@ -1619,7 +1692,9 @@ function award(key,pts,stars){
  save();refreshWho();return{stars,gain,ans,newCert};
 }
 function aracResult(res,ns){
- const L=ARAC[cur],V=VH;updateChecklist();const cl=aracChecks(),ok=cl.every(c=>c[1]);
+ const L=ARAC[cur],V=VH;
+ if(DEMO){if(V.crashed){setStatus('err',escH(V.crashMsg));DEMO.phase='done';renderDers();}else dersFinished();return;}
+ updateChecklist();const cl=aracChecks(),ok=cl.every(c=>c[1]);
  if(V.won||(ok&&!V.crashed)){const c=countBlocks(ns),a=award('a'+L.id,L.pts,starsFor(c,L.best));sfx.win();setStatus('ok',`Görev tamam! ${c} blok kullandın.`);
   showWin(a,'Görev başarılı!',a.ans?'Görevi tamamladın. Bu bölümde cevabı gördüğün için en fazla 1 yıldız alabilirsin.':a.stars===3?`Mükemmel! ${c} blokla en kısa çözümü buldun.`:`Görevi ${c} blokla tamamladın. ${L.best} blokla çözersen 3 yıldız kazanırsın!`);return;}
  if(V.crashed){flagError(null);setStatus('err',escH(V.crashMsg)+' Programını düzeltip tekrar dene.');return;}
@@ -1891,6 +1966,7 @@ function renderHome(){
   return `<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-r="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
   <div class="draw-prev robo-prev">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5"></i>':`<div class="rp-board"><span>${r.sol?i+1:'∞'}</span></div><div class="rp-parts">${ic}</div>`}</div>
   <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${r.title}</div>${r.sol?`<div class="stars small">${starsHTML(st.stars['r'+r.id]||0)}</div>`:''}</div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept ${CC[r.concept]}">${r.concept}</span>${r.pts?`<span class="lvl-meta">${r.pts}p</span>`:''}</div></div></div>`;}).join('');
+ $('#dersGrid').innerHTML=DERS.map((D,j)=>{const seen=st.ders&&st.ders[D.id];return `<div class="col-12 col-md-4"><div class="glass level-card ders-card" data-ders="${j}" style="--kc:${D.color}">${seen?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}<div class="d-flex align-items-center gap-3"><div class="ders-ic"><i class="bi ${D.icon}"></i></div><div><span class="kit-b">Ders ${j+1} · ${D.level}</span><div class="fw-bold mt-1">${escH(D.title)}</div><div class="small text-body-secondary">${seen?'İzlendi · tekrar izle':'Animasyonlu anlatım'}</div></div><i class="bi bi-play-circle-fill ms-auto fs-3" style="color:var(--kc)"></i></div></div></div>`;}).join('');
  $('#aracGrid').innerHTML=ARAC.map((a,i)=>{const lk=!unlocked('a',i),done=(st.stars['a'+a.id]||0)>0,K=KITS[a.veh];
   return `<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-a="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
   <div class="draw-prev veh-prev" style="--kc:${K[3]}">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5;color:inherit"></i>':`<i class="bi ${K[2]}"></i><span class="kit-b">${K[0]}</span>`}</div>
@@ -1901,11 +1977,13 @@ function renderHome(){
 }
 function lockedShake(c){c.classList.add('shake');sfx.err();setTimeout(()=>c.classList.remove('shake'),450);}
 $('#levelGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.i;if(!unlocked('m',i))return lockedShake(c);sfx.click();openGame('maze',i);});
+$('#dersGrid').addEventListener('click',e=>{const c=e.target.closest('[data-ders]');if(!c)return;sfx.click();if(!S()){openProfiles();return;}openDers(+c.dataset.ders);});
 $('#aracGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.a;if(!unlocked('a',i))return lockedShake(c);sfx.click();openGame('arac',i);});
 $('#roboGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.r;if(!unlocked('r',i))return lockedShake(c);sfx.click();openGame('robo',i);});
 $('#drawGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.d;if(!unlocked('d',i))return lockedShake(c);sfx.click();openGame('draw',i);});
 
-function openGame(md,i){
+function openGame(md,i,opts){
+ if(!(opts&&opts.ders)){DEMO=null;arena.classList.remove('ders');}
  if(!S()){openProfiles();return;}
  stopFlag=true;setRunning(false);mode=md;cur=i;show('game');VIEW={x:0,y:0,z:1};if(three)three.pan={x:0,z:0};
  $('#cpTabs [data-tab="devre"]').innerHTML=md==='arac'?'<i class="bi bi-wrench-adjustable"></i> Montaj':'<i class="bi bi-cpu"></i> Devre';$('.cp-title').innerHTML=md==='arac'?'<i class="bi bi-tools"></i> Atölye':'<i class="bi bi-code-square"></i> Kod';
@@ -1914,7 +1992,7 @@ function openGame(md,i){
  if(md==='robo'){loadCircuit((S().circuits||{})[progKey()]||[]);resetSim();SIM.serial=[];TRK=null;}
  loadProgram(S().progs[progKey()]);
  if(md==='maze'){const lv=LEVELS[i];$('#gNum').innerHTML=i+1;$('#gNum').style.background='';$('#gTitle').textContent=lv.title;$('#gDesc').textContent=lv.desc;renderPalette(lv.blocks);ghost=[];loadMaze(lv);}
- else if(md==='arac'){const L=ARAC[i],K=KITS[L.veh];loadMontaj((S().circuits||{})[progKey()]);renderMontaj();setTab(MJS.kit?'kod':'devre');$('#gNum').innerHTML=`<i class="bi ${K[2]}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${K[3]},#0f172a)`;$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];resetVeh();}
+ else if(md==='arac'){const L=ARAC[i],K=KITS[L.veh];loadMontaj((S().circuits||{})[progKey()]);montajChanged.was=mjChecks().every(c=>c[1]);renderMontaj();setTab(MJS.kit?'kod':'devre');$('#gNum').innerHTML=`<i class="bi ${K[2]}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${K[3]},#0f172a)`;$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];resetVeh();}
  else if(md==='robo'){const L=ROBO[i];$('#gNum').innerHTML='<i class="bi bi-cpu-fill"></i>';$('#gNum').style.background='linear-gradient(135deg,#0d9488,#0284c7)';$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];renderDevre();renderEnv();setTab(PARTSL.length?'kod':'devre');}
  else{const d=DRAWS[i];$('#gNum').innerHTML='<i class="bi bi-brush-fill"></i>';$('#gNum').style.background='linear-gradient(135deg,var(--a3),#f97316)';$('#gTitle').textContent=d.title;$('#gDesc').textContent=d.desc;renderPalette(DRAW_BLOCKS);M=null;ghost=d.prog?simulate(d.prog):[];ghostOn=true;resetTurtle();}
  if(md!=='robo')renderEnv();updateInfo();setStatus('info',md==='maze'?'Kod panelinden blok ekle, sonra <b>Çalıştır</b>’a bas!':md==='draw'?'Kaplumbağaya komut ver. Gri kesikli çizgi hedef şekil.':md==='arac'?`Önce <b>Atölye</b>’de ${escH(KITS[ARAC[i].veh][0])}’i araca tak ve parçaları bağla, sonra <b>Kod</b> sekmesinde programla. Sonucu bu <b>Test Alanı</b>’nda izle.`:'Önce <b>Devre</b> sekmesinden parçaları karta bağla, sonra <b>Kod</b> sekmesinde programla.');
@@ -1922,7 +2000,7 @@ function openGame(md,i){
  if(three){Object.assign(three.orbit,CAMS[camI]);three.zoom=1;rebuild3d();}
  requestAnimationFrame(()=>{sizeCanvas();draw();});
 }
-function goHome(){stopFlag=true;setRunning(false);show('home');arena.classList.remove('robo','arac','arac-cont');renderHome();refreshWho();setTimeout(buzzAudio,50);}
+function goHome(){DEMO=null;arena.classList.remove('ders');stopFlag=true;setRunning(false);show('home');arena.classList.remove('robo','arac','arac-cont');renderHome();refreshWho();setTimeout(buzzAudio,50);}
 $('#btnBack').onclick=()=>{sfx.click();goHome();};
 $('#brand').onclick=goHome;
 

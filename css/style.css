@@ -80,7 +80,10 @@ h1,h2,h3,h4,h5,h6{font-weight:800}
 .blk.error{box-shadow:0 0 0 4px #ef4444,0 0 20px rgba(239,68,68,.7)}
 .stepper{display:inline-flex;align-items:center;background:rgba(0,0,0,.16);border-radius:11px;padding:2px}
 .stepper button{border:0;background:transparent;color:#fff;width:34px;height:34px;font-weight:900;font-size:1.15rem;line-height:1;border-radius:9px}
-.stepper .val{min-width:40px;text-align:center;background:#fff;color:#1e293b;border-radius:8px;padding:3px 6px;font-weight:900}
+.stepper .val{width:calc(var(--w,3) * 1ch + 18px);min-width:40px;max-width:84px;text-align:center;background:#fff;color:#1e293b;border:0;border-radius:8px;padding:3px 4px;font-weight:900;font-family:inherit;font-size:inherit;-moz-appearance:textfield;appearance:textfield}
+.stepper .val::-webkit-outer-spin-button,.stepper .val::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.stepper .val:focus{outline:3px solid #fde047}
+.blk .sec{font-size:.78em;font-weight:800;background:rgba(0,0,0,.18);border-radius:8px;padding:2px 7px}
 .blk select{border:0;border-radius:9px;padding:6px 8px;font-weight:800;color:#1e293b;background:#fff;font-family:inherit;max-width:160px}
 .dot{width:16px;height:16px;border-radius:50%;border:2px solid #fff;display:inline-block}
 .sortable-ghost{opacity:.35}
@@ -183,7 +186,7 @@ pre.code .kw{color:#f472b6}pre.code .fn{color:#7dd3fc}pre.code .num{color:#fde04
 .code-panel .blk{margin:5px 0;border-radius:11px}
 .code-panel .blk-head{padding:5px 5px 5px 9px;min-height:40px;gap:5px;font-size:.86rem}
 .code-panel .stepper button{width:28px;height:30px}
-.code-panel .stepper .val{min-width:32px;padding:2px 4px}
+.code-panel .stepper .val{min-width:32px;padding:2px 3px}
 .code-panel .blk select{padding:3px 4px;max-width:120px;font-size:.82rem}
 .code-panel .blk-del{width:28px;height:28px}
 .code-panel .blk-mid{padding:3px 9px}
@@ -310,3 +313,26 @@ body.in-game{overflow:hidden;height:100vh;height:100dvh}
 .mj-item.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 14%,var(--bs-tertiary-bg))}
 .mj-item.on b{background:#64748b}
 .mj-item.dis{opacity:.55}
+.ck-info{margin-top:6px;padding-top:5px;border-top:1px dashed rgba(127,127,127,.3)}
+.ck-info div{font-size:.78rem;font-weight:700;color:#7c3aed;display:flex;gap:5px;line-height:1.25;margin:2px 0}
+[data-bs-theme=dark] .ck-info div{color:#c4b5fd}
+.ders-card .ders-ic{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:1.7rem;color:#fff;background:linear-gradient(135deg,var(--kc),#0f172a);flex:none}
+.ders-card{border:2px solid color-mix(in srgb,var(--kc) 35%,transparent)}
+.ders-card-ov{display:none;align-self:stretch;max-width:640px;pointer-events:auto;background:var(--card);border-radius:20px;box-shadow:0 14px 40px -16px rgba(0,0,0,.55);padding:12px 14px;border:3px solid var(--a1)}
+.arena.ders .ders-card-ov{display:block}
+.arena.ders .hud-top .hud-card,.arena.ders .hud-top .btn-hint{display:none}
+.arena.ders #infoChips,.arena.ders .hud-bottom .status{display:none!important}
+.ders-card-ov.pulse{animation:dpulse .5s}
+@keyframes dpulse{0%{transform:scale(1)}40%{transform:scale(1.02)}100%{transform:scale(1)}}
+.dc-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.dc-lv{color:#fff;font-weight:900;font-size:.75rem;border-radius:99px;padding:3px 10px}
+.dc-x{margin-left:auto;border:0;background:var(--bs-tertiary-bg);color:var(--bs-body-color);width:34px;height:34px;border-radius:10px}
+.dc-slide{display:flex;gap:12px;align-items:flex-start;font-size:1.02rem;line-height:1.4;font-weight:600}
+.dc-slide>.bi{font-size:2.2rem;flex:none;line-height:1}
+.dc-slide.run #dersText,.dc-slide #dersText{flex:1}
+.dc-slide.run{font-weight:800;color:var(--a1);min-height:48px}
+.dc-foot{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;justify-content:flex-end}
+.dc-foot .btn-soft,.dc-foot .btn-run{padding:9px 14px}
+.dc-dots{display:flex;gap:5px;margin-right:auto}
+.dc-dots span{width:9px;height:9px;border-radius:50%;background:#cbd5e1}.dc-dots span.on{background:var(--a1);width:22px;border-radius:99px}
+@media (max-width:575.98px){.dc-slide{font-size:.9rem}.dc-slide>.bi{font-size:1.6rem}.ders-card-ov{padding:10px}}

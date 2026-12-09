@@ -16,6 +16,9 @@ Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Öğrenciler blo
 - **Sahne içinde kod paneli**: Panel sağa, sola ya da alta taşınabilir (dikey telefonda otomatik alta geçer). Saydamlığı ayarlanabilir, kenarındaki tutamaçtan büyütülüp küçültülebilir, gizlenebilir. Bloklar − / + ile büyütülüp küçültülür.
 - **Sahneyi kaydırma ve yakınlaştırma**: 2B sahnede parmakla/fareyle sürükleyerek kaydır, iki parmakla ya da tekerlekle yakınlaştır, “Ortala” ile sıfırla. 3B'de tek parmak döndürür, iki parmak yakınlaştırır ve kaydırır.
 - **10 karakter**: Robot, Araba, Kız, Erkek, Top, Robot Kedi, Köpek, Penguen, UFO, Kaplumbağa
+- **Dersler**: Araç Kitleri'nde kolaydan zora 3 animasyonlu anlatım dersi (Araba nasıl gider? · Sensörler ve “Eğer” · Otonom drone uçuşu). Önce kısa anlatım ekranları, sonra program canlı çalışırken her blokta ne olduğu adım adım anlatılır; ders bitince ilgili göreve geçilir.
+- **Puan**: Her öğrenci 1000 puanla başlar; görevleri çözdükçe puan artar, ipucu ve cevap kullandıkça azalır.
+- **Sayı kutuları**: Bekle, Tekrarla gibi bloklarda sayı − / + ile ya da doğrudan yazılarak girilir (Bekle bloğu saniye karşılığını da gösterir).
 - **Puan ve yıldız**, her bölümde **2 ipucu**, 2 ipucundan sonra **cevabı göster** (en fazla 3 bölümde)
 - **Sertifika**: Tüm bölümleri bitiren öğrenciye adının yazılı olduğu sertifika (PNG)
 - **Öğretmen paneli**: öğrenci listesi, puan verme, cevap hakkı yenileme, istenen öğrenciye sertifika
