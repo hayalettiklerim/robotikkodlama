@@ -102,6 +102,12 @@ const BLOCKS={
  color:{label:'Kalem rengi',icon:'bi-palette-fill',cat:'pen'},
  penup:{label:'Kalemi kaldır',icon:'bi-pencil',cat:'pen'},
  pendown:{label:'Kalemi indir',icon:'bi-pencil-fill',cat:'pen'},
+ uturn:{label:'Geri dön',icon:'bi-arrow-return-left',cat:'turn'},
+ lrand:{label:'Rastgele açık yöne dön',icon:'bi-shuffle',cat:'turn'},
+ lmark:{label:'İşaret bırak',icon:'bi-geo-alt-fill',cat:'mem'},
+ lmin:{label:'En az işaretli yöne dön',icon:'bi-sort-numeric-down',cat:'mem'},
+ lmap:{label:'Duvarları ölç, sayıları güncelle',icon:'bi-broadcast',cat:'algo'},
+ lflood:{label:'En küçük sayılı yöne dön',icon:'bi-water',cat:'algo'},
 };
 const CONDS={front:'önüm açıksa',left:'solum açıksa',right:'sağım açıksa'},CONDF={front:'önüAçıkMı',left:'solAçıkMı',right:'sağAçıkMı'};
 const ANGLES=[30,45,60,72,90,120,144,180];
@@ -328,7 +334,107 @@ const ARAC=[
 ARAC.forEach(a=>{a.best=countBlocks(a.sol);a.kit=KITS[a.veh][0];});
 
 
-const DONE_KEYS=[...LEVELS.map((_,i)=>'m'+i),...DRAWS.filter(d=>d.prog).map(d=>'d'+d.id),...ROBO.filter(r=>r.sol).map(r=>'r'+r.id),...ARAC.map(a=>'a'+a.id)];
+/* ================= Labirent Çözen Robot ================= */
+const LBLOCK=['move','left','right','uturn','while','ifelse'];
+const ALGO={
+ rastgele:{n:'Rastgele Yürüyüş',k:'Şaşkın Fare',ic:'bi-shuffle',c:'#64748b',
+  story:'Şaşkın fare labirentte hiçbir şey hatırlamaz. Her karede gidebileceği yollardan birini <b>zar atar gibi</b> seçer.',
+  rules:['Gidebileceğin açık yönlere bak.','Bunlardan birini rastgele seç (geri dönmeyi en sona bırak).','Bir adım ilerle ve tekrarla.'],
+  code:['Hedefe kadar tekrarla:','   Rastgele açık yöne dön','   İleri git'],
+  plus:['Kodu çok kısa, hiçbir şey hatırlamaz.','Sonunda hedefe ulaşabilir.'],minus:['Aynı koridorlardan defalarca geçer, çok yavaştır.','Ne zaman varacağı tamamen şansa bağlıdır.'],
+  where:'Gerçek yarışmalarda kullanılmaz; “plansız robot” örneği olarak öğretilir.'},
+ sagel:{n:'Sağ El Kuralı',k:'Duvar Takibi',ic:'bi-hand-index-thumb',c:'#2563eb',
+  story:'Gözlerin kapalı labirente girdiğini düşün. <b>Sağ elini duvara koy</b> ve hiç kaldırmadan yürü. Duvarlar birbirine bağlıysa çıkışı mutlaka bulursun!',
+  rules:['Sağın açıksa → sağa dön ve ilerle.','Değilse önün açıksa → ileri git.','Değilse solun açıksa → sola dön ve ilerle.','Hiçbiri açık değilse (çıkmaz) → geri dön.'],
+  code:['Hedefe kadar tekrarla:','   Eğer sağım açıksa: Sağa dön, İleri git','   değilse Eğer önüm açıksa: İleri git','   değilse Eğer solum açıksa: Sola dön, İleri git','   değilse: Geri dön'],
+  plus:['Hiçbir şey hatırlamaz, sadece 3 sensör yeter.','Duvarları birbirine bağlı labirentlerde hedefi kesin bulur.'],minus:['Çoğu zaman en kısa yolu bulmaz.','Hedef ortada bir “ada” içindeyse sonsuza kadar döner.'],
+  where:'Robot yarışmalarının labirent kategorilerinde ilk öğrenilen algoritmadır.'},
+ solel:{n:'Sol El Kuralı',k:'Duvar Takibi',ic:'bi-hand-index',c:'#7c3aed',
+  story:'Sağ el kuralının aynası: bu kez <b>sol elini</b> duvardan ayırmazsın. Aynı labirentte sağ el ile sol el çok farklı uzunlukta yollar bulabilir.',
+  rules:['Solun açıksa → sola dön ve ilerle.','Değilse önün açıksa → ileri git.','Değilse sağın açıksa → sağa dön ve ilerle.','Hiçbiri açık değilse → geri dön.'],
+  code:['Hedefe kadar tekrarla:','   Eğer solum açıksa: Sola dön, İleri git','   değilse Eğer önüm açıksa: İleri git','   değilse Eğer sağım açıksa: Sağa dön, İleri git','   değilse: Geri dön'],
+  plus:['Sağ el kuralı kadar basit.','Bazı labirentlerde sağ elden çok daha kısa yol bulur.'],minus:['Hangisinin daha kısa olacağını önceden bilemezsin.','Ada tuzağına o da düşer.'],
+  where:'Çizgi labirent yarışmalarında robotlar çoğunlukla sol el kuralıyla keşif yapar.'},
+ ada:{n:'Ada Tuzağı',k:'Algoritmanın sınırı',ic:'bi-arrow-repeat',c:'#dc2626',
+  story:'Hedef labirentin ortasında ve etrafındaki duvarlar dış duvarlara <b>bağlı değil</b> (bir ada gibi). Duvar takipçisi adanın etrafında döner durur, içeri hiç girmez.',
+  rules:['Sağ el kuralını bu labirentte çalıştır.','Robotun aynı yerden aynı yöne tekrar geçtiğini gözle.','Bu bir sonsuz döngüdür: algoritma burada işe yaramaz!'],
+  code:['Sağ el kuralı programının aynısı'],
+  plus:['Her algoritmanın bir sınırı olduğunu gösterir.'],minus:['Duvar takibi adalı labirentleri çözemez.'],
+  where:'Micromouse yarışmalarında hedef bilerek ortaya konur; bu yüzden duvar takibi orada yetmez.'},
+ kisaltma:{n:'Yol Kısaltma',k:'Keşif + Hız turu',ic:'bi-scissors',c:'#0891b2',
+  story:'Robot ilk turda sol el kuralıyla dolaşır ve her kavşakta ne yaptığını harfle not eder: <b>L</b> sol, <b>S</b> düz, <b>R</b> sağ, <b>B</b> geri. Sonra çıkmazlara girdiği yerleri kısaltır ve ikinci turda doğrudan hedefe koşar.',
+  rules:['Keşif turu: sol el kuralıyla hedefe git, kararları not et.','Çıkmaza girip geri döndüğün “?B?” üçlülerini tek harfe indir: LBR→B, LBS→R, LBL→S, SBL→R, SBS→B, RBL→B.','Hız turu: kısaltılmış listeyi takip ederek hedefe koş.'],
+  code:['Keşif: sol el kuralı programı','Kısaltma ve hız turunu robot kendisi yapar'],
+  plus:['Keşiften sonra çok daha kısa yoldan gider.','Az hafıza ister: sadece bir harf listesi.'],minus:['Önce bir kez dolaşmak gerekir.','Ada tuzağı burada da geçerlidir.'],
+  where:'Çizgi labirent (line maze) robot yarışmalarının klasik tekniğidir.'},
+ isaret:{n:'İşaret Bırakan Robot',k:'Trémaux fikri',ic:'bi-geo-alt-fill',c:'#d97706',
+  story:'Hansel ile Gretel’in ekmek kırıntıları gibi: robot geçtiği her kareye <b>işaret bırakır</b> ve hep <b>en az işaretli</b> yolu seçer. Böylece daha önce gezdiği yerlere boşuna girmez, adalara da takılmaz.',
+  rules:['Bulunduğun kareye bir işaret bırak.','Komşu açık karelerden en az işaretlisini seç.','O yöne dön ve ilerle.','Hedefe varana kadar tekrarla.'],
+  code:['Hedefe kadar tekrarla:','   İşaret bırak','   En az işaretli yöne dön','   İleri git'],
+  plus:['Her labirentte (adalı, döngülü) hedefi bulur.','Gezdiği yerleri hatırladığı için boşuna dolaşmaz.'],minus:['Robotun hafızası (ya da işaret bırakma aracı) olmalı.','En kısa yolu garanti etmez.'],
+  where:'1800’lerde Charles Trémaux’nun bulduğu yöntemin basitleştirilmiş hali; bilgisayarlardaki “derinlik öncelikli arama”nın atası.'},
+ flood:{n:'Taşkın Doldurma',k:'Micromouse algoritması',ic:'bi-water',c:'#0d9488',
+  story:'Hedefe su döküldüğünü düşün: su her adımda bir kare yayılır. Her kareye <b>hedefe kaç adım uzak olduğu</b> yazılır. Robot hep <b>daha küçük sayılı</b> kareye gider; su yokuş aşağı akar gibi hedefe ulaşır.',
+  rules:['Hedef kareye 0 yaz, komşularına 1, onların komşularına 2…','Robot bulunduğu yerin komşularından en küçük sayılıya döner ve ilerler.','Haritayı bilmiyorsa: bilmediği duvarları yokmuş sayar, yeni duvar görünce sayıları yeniden hesaplar.'],
+  code:['Hedefe kadar tekrarla:','   Duvarları ölç, sayıları güncelle','   En küçük sayılı yöne dön','   İleri git'],
+  plus:['En kısa yolu bulur.','Haritayı bilmeden başlar, öğrendikçe akıllanır.'],minus:['Her kare için sayı tutmak gerekir (daha çok hafıza ve hesap).'],
+  where:'Dünyanın en ünlü labirent robotu yarışması Micromouse’ta robotların çoğu bu algoritmayı kullanır: önce keşif turu, sonra hız turu.'},
+ yaris:{n:'Algoritma Yarışı',k:'Karşılaştırma',ic:'bi-trophy-fill',c:'#ca8a04',
+  story:'Aynı labirentte beş robot aynı anda yarışır: Şaşkın Fare, Sağ El, İşaretçi, Taşkın Doldurma ve haritayı önceden bilen BFS. Sence hangisi kazanır?',
+  rules:['Tahminini seç.','Yarışı başlat ve robotları izle.','Adım sayılarını karşılaştır: hangisi neden hızlı?'],
+  code:['Bu görevde kod yazmazsın, izler ve tahmin edersin.'],
+  plus:['Algoritmaların farkını tek bakışta gösterir.'],minus:[],
+  where:'BFS ve A* gibi algoritmalar haritayı bilen GPS ve oyunlarda da kullanılır.'}};
+const sayL=(o,s)=>({...o,say:s});
+const RHsol=[{t:'while',body:[{t:'ifelse',cond:'right',say:'Önce sağıma bakarım.',body:[sayL({t:'right'},'Sağ açık: sağa dönüyorum.'),{t:'move'}],else:[{t:'ifelse',cond:'front',say:'Sağ kapalı, önüme bakarım.',body:[sayL({t:'move'},'Önüm açık: ileri.')],else:[{t:'ifelse',cond:'left',say:'Ön de kapalı, soluma bakarım.',body:[sayL({t:'left'},'Sol açık: sola dönüyorum.'),{t:'move'}],else:[sayL({t:'uturn'},'Çıkmaz sokak! Geri dönüyorum.')]}]}]}]}];
+const LHsol=[{t:'while',body:[{t:'ifelse',cond:'left',say:'Önce soluma bakarım.',body:[sayL({t:'left'},'Sol açık: sola dönüyorum.'),{t:'move'}],else:[{t:'ifelse',cond:'front',say:'Sol kapalı, önüme bakarım.',body:[sayL({t:'move'},'Önüm açık: ileri.')],else:[{t:'ifelse',cond:'right',say:'Ön de kapalı, sağıma bakarım.',body:[sayL({t:'right'},'Sağ açık: sağa dönüyorum.'),{t:'move'}],else:[sayL({t:'uturn'},'Çıkmaz sokak! Geri dönüyorum.')]}]}]}]}];
+const LABR=[
+ {id:'rastgele',algo:'rastgele',step:1,title:'Şaşkın Fare',concept:'Algoritma',pts:60,size:[4,3],kind:'perfect',rounds:1,blocks:['move','left','right','lrand','while'],best:3,
+  desc:'Robot labirenti hiç bilmiyor. Her karede rastgele bir açık yön seçerek hedefi bulsun. Kaç adım sürecek?',
+  hints:['“Rastgele açık yöne dön” bloğu robotu gidebileceği yönlerden birine çevirir. Sonra bir adım ilerlemesi gerekir.','Hedefe kadar tekrarla { Rastgele açık yöne dön; İleri git }'],
+  sol:[{t:'while',body:[sayL({t:'lrand'},'Zar atıyorum: hangi yöne gideyim?'),sayL({t:'move'},'Bir adım ilerliyorum.')]}]},
+ {id:'sagel',algo:'sagel',step:2,title:'Sağ El Kuralı',concept:'Algoritma',pts:120,size:[6,4],kind:'perfect',rounds:3,blocks:LBLOCK,best:10,
+  desc:'Sağ elini duvardan hiç ayırma! Programın 3 farklı labirenti de çözmeli (labirent her turda değişir, ezber işe yaramaz).',
+  hints:['Önce sağına bak: açıksa sağa dön ve ilerle. Kapalıysa önüne, o da kapalıysa soluna bak. Hepsi kapalıysa geri dön.','Hedefe kadar tekrarla { Eğer sağım açıksa: Sağa dön, İleri git; değilse { Eğer önüm açıksa: İleri git; değilse { Eğer solum açıksa: Sola dön, İleri git; değilse: Geri dön } } }'],
+  sol:RHsol},
+ {id:'solel',algo:'solel',step:2,title:'Sol El Kuralı',concept:'Algoritma',pts:120,size:[6,4],kind:'perfect',rounds:3,blocks:LBLOCK,best:10,cmp:'R',
+  desc:'Bu kez sol elini duvara koy. Bitince robotunun adımlarını sağ el kuralıyla karşılaştıracağız: hangisi daha kısa?',
+  hints:['Sağ el kuralındaki sırayı tersine çevir: önce sol, sonra ön, sonra sağ, en son geri.','Hedefe kadar tekrarla { Eğer solum açıksa: Sola dön, İleri git; değilse { Eğer önüm açıksa: İleri git; değilse { Eğer sağım açıksa: Sağa dön, İleri git; değilse: Geri dön } } }'],
+  sol:LHsol},
+ {id:'ada',algo:'ada',step:2,title:'Ada Tuzağı',concept:'Algoritma',pts:80,size:[7,5],kind:'island',rounds:1,blocks:LBLOCK,best:10,loopWin:true,
+  desc:'Hedef ortadaki bir adanın içinde. Duvar takip eden robotunu bu labirentte çalıştır ve ne olduğunu keşfet!',
+  hints:['Sağ el (ya da sol el) kuralı programını yaz ve çalıştır. Robotun hedefe ulaşması gerekmiyor; neden ulaşamadığını görmen yeterli.','Sağ el kuralı programının aynısı: Hedefe kadar tekrarla { Eğer sağım açıksa… }'],
+  sol:RHsol},
+ {id:'kisaltma',algo:'kisaltma',step:2,title:'Yol Kısaltma',concept:'Algoritma',pts:140,size:[6,4],kind:'perfect',rounds:1,blocks:LBLOCK,best:10,shorten:true,
+  desc:'Keşif turunda sol el kuralıyla hedefe git. Robot kavşaklardaki kararlarını not edecek, çıkmazları silip hız turunda kısa yoldan koşacak.',
+  hints:['Keşif için sol el kuralını kullan: önce sol, sonra ön, sonra sağ, en son geri. Kısaltmayı robot kendisi yapar.','Hedefe kadar tekrarla { Eğer solum açıksa: Sola dön, İleri git; değilse { Eğer önüm açıksa: İleri git; değilse { Eğer sağım açıksa: Sağa dön, İleri git; değilse: Geri dön } } }'],
+  sol:LHsol},
+ {id:'isaret',algo:'isaret',step:3,title:'İşaret Bırakan Robot',concept:'Algoritma',pts:150,size:[7,5],kind:'island',rounds:2,blocks:[...LBLOCK,'lmark','lmin'],best:4,
+  desc:'Ada tuzağını işaretlerle yen! Robot geçtiği kareye işaret bıraksın ve hep en az işaretli yolu seçsin. İki farklı labirenti de çözmeli.',
+  hints:['Her adımda üç şey yap: bulunduğun kareye işaret bırak, en az işaretli yöne dön, ileri git.','Hedefe kadar tekrarla { İşaret bırak; En az işaretli yöne dön; İleri git }'],
+  sol:[{t:'while',body:[sayL({t:'lmark'},'Buraya bir işaret bırakıyorum.'),sayL({t:'lmin'},'Komşulardan en az işaretlisini seçiyorum.'),sayL({t:'move'},'O yöne ilerliyorum.')]}]},
+ {id:'kasif',algo:'isaret',step:3,title:'Hafızalı Kaşif',concept:'Algoritma',pts:160,size:[6,5],kind:'loops',stars:3,rounds:2,blocks:[...LBLOCK,'lmark','lmin'],best:4,
+  desc:'Labirentin çıkmazlarına 3 yıldız saklandı. Hafızalı robotun tüm yıldızları toplayıp sonra bayrağa gitsin. “Hedefe kadar tekrarla” bu görevde yıldızlar bitmeden durmaz.',
+  hints:['İşaretli robot hiç gitmediği yerleri tercih ettiği için labirentin her köşesine uğrar ve yıldızları bulur.','Hedefe kadar tekrarla { İşaret bırak; En az işaretli yöne dön; İleri git }'],
+  sol:[{t:'while',body:[{t:'lmark'},{t:'lmin'},{t:'move'}]}]},
+ {id:'sayilar',algo:'flood',step:4,title:'Sayılarla Hedefe',concept:'Algoritma',pts:150,size:[6,4],kind:'loops',rounds:3,know:'full',blocks:[...LBLOCK,'lflood'],best:3,
+  desc:'Her karede hedefe kaç adım kaldığı yazıyor. Robot hep daha küçük sayıya giderse hedefe en kısa yoldan ulaşır. Üç labirentte dene!',
+  hints:['“En küçük sayılı yöne dön” bloğu robotu, komşu kareler arasında sayısı en küçük olana çevirir.','Hedefe kadar tekrarla { En küçük sayılı yöne dön; İleri git }'],
+  sol:[{t:'while',body:[sayL({t:'lflood'},'Komşulardaki sayılara bakıyorum, en küçüğünü seçiyorum.'),sayL({t:'move'},'Yokuş aşağı bir adım!')]}]},
+ {id:'micromouse',algo:'flood',step:4,title:'Bilinmeyen Labirent',concept:'Algoritma',pts:180,size:[6,5],kind:'loops',rounds:2,know:'seen',blocks:[...LBLOCK,'lmap','lflood'],best:4,
+  desc:'Robot duvarları bilmiyor (soluk duvarlar). Her karede sensörlerle duvarları ölçsün, sayıları güncellesin ve en küçük sayıya gitsin. Tıpkı Micromouse robotları gibi!',
+  hints:['Önce “Duvarları ölç, sayıları güncelle” bloğu: robot yanındaki duvarları öğrenir ve sayılar yeniden hesaplanır. Sonra en küçük sayıya dön ve ilerle.','Hedefe kadar tekrarla { Duvarları ölç, sayıları güncelle; En küçük sayılı yöne dön; İleri git }'],
+  sol:[{t:'while',body:[sayL({t:'lmap'},'Sensörlerle çevremdeki duvarları ölçüyorum. Sayılar güncellendi.'),sayL({t:'lflood'},'En küçük sayılı komşuya dönüyorum.'),sayL({t:'move'},'İlerliyorum.')]}]},
+ {id:'hiztur',algo:'flood',step:4,title:'Keşif ve Hız Turu',concept:'Algoritma',pts:200,size:[7,5],kind:'loops',rounds:1,know:'seen',twoRuns:true,blocks:[...LBLOCK,'lmap','lflood'],best:4,
+  desc:'Micromouse yarışı gibi: robot önce keşif turunda labirenti öğrenir, sonra başa dönüp aynı programla hız turunu koşar. Hız turunda robot öğrendiği duvarları hatırlar ve en kısa yola yaklaşır.',
+  hints:['Bilinmeyen Labirent görevindeki program burada iki kez çalışır. İkinci turda robot öğrendiği duvarları hatırlar.','Hedefe kadar tekrarla { Duvarları ölç, sayıları güncelle; En küçük sayılı yöne dön; İleri git }'],
+  sol:[{t:'while',body:[{t:'lmap'},{t:'lflood'},{t:'move'}]}]},
+ {id:'yaris',algo:'yaris',step:5,title:'Algoritma Yarışı',concept:'Algoritma',pts:80,size:[7,5],kind:'loops',rounds:1,race:true,blocks:[],best:0,
+  desc:'Beş algoritma aynı labirentte yarışıyor. Önce tahminini seç, sonra Çalıştır’a bas!',hints:['Haritayı önceden bilen robotun avantajı nedir?','Taşkın doldurma ve BFS en kısa yolu bulmaya çalışır; rastgele yürüyüş şansa bağlıdır.']}];
+const STEPS_L=['','1. Basamak · Isınma','2. Basamak · Duvar takibi','3. Basamak · Hafızalı robot','4. Basamak · Şampiyon algoritması','Bonus · İzle ve karşılaştır'];
+const RACERS=[{k:'rnd',n:'Şaşkın Fare',c:'#64748b'},{k:'rh',n:'Sağ El',c:'#2563eb'},{k:'mk',n:'İşaretçi',c:'#d97706'},{k:'fl',n:'Taşkın Doldurma',c:'#0d9488'},{k:'bfs',n:'Haritayı bilen (BFS)',c:'#db2777'}];
+
+const DONE_KEYS=[...LEVELS.map((_,i)=>'m'+i),...DRAWS.filter(d=>d.prog).map(d=>'d'+d.id),...ROBO.filter(r=>r.sol).map(r=>'r'+r.id),...ARAC.map(a=>'a'+a.id),...LABR.map(l=>'l'+l.id)];
 const MAX_STARS=DONE_KEYS.length*3;
 const costs=pts=>({h1:Math.max(5,Math.round(pts*.1)),h2:Math.max(10,Math.round(pts*.2)),ans:Math.max(20,Math.round(pts*.5))});
 
@@ -337,8 +443,8 @@ let M=null,R=null,T=null,ghost=[],ghostOn=true,three=null;
 let mode='maze',cur=0,running=false,stopFlag=false,speed=1,activeSlot=null,steps=0,screen='home';
 const root=$('#root'),ws=$('#ws'),canvas=$('#stage'),ctx=canvas.getContext('2d');
 const isDark=()=>!!TH().dark;
-const curItem=()=>mode==='maze'?(cur<0?CUSTOM:LEVELS[cur]):mode==='draw'?DRAWS[cur]:mode==='robo'?ROBO[cur]:ARAC[cur];
-const progKey=()=>mode==='maze'?(cur<0?'mc'+CUSTOM.h:'m'+cur):mode==='draw'?'d'+DRAWS[cur].id:mode==='robo'?'r'+ROBO[cur].id:'a'+ARAC[cur].id;
+const curItem=()=>mode==='lab'?LABR[cur]:mode==='maze'?(cur<0?CUSTOM:LEVELS[cur]):mode==='draw'?DRAWS[cur]:mode==='robo'?ROBO[cur]:ARAC[cur];
+const progKey=()=>mode==='lab'?'l'+LABR[cur].id:mode==='maze'?(cur<0?'mc'+CUSTOM.h:'m'+cur):mode==='draw'?'d'+DRAWS[cur].id:mode==='robo'?'r'+ROBO[cur].id:'a'+ARAC[cur].id;
 function countBlocks(ns){return ns.reduce((s,n)=>s+1+(n.body?countBlocks(n.body):0)+(n.else?countBlocks(n.else):0),0);}
 
 /* ================= Block factory ================= */
@@ -438,7 +544,7 @@ let saveT;
 function changed(){
  const ns=parse(root);updateInfo(ns);
  if(!$('#codeView').classList.contains('d-none'))renderCode(ns);
- const st=S(),k=progKey();clearTimeout(saveT);if(!DEMO)saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
+ const st=S(),k=progKey();clearTimeout(saveT);if(!DEMO&&!LDEMO)saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
  $$('.blk.error',ws).forEach(b=>b.classList.remove('error'));
 }
 function renderPalette(types){
@@ -471,6 +577,12 @@ function gen(ns,ind=''){
    case 'color':return `${ind}<span class="fn">kalemRengi</span>(<span class="str">"${COLORS[n.color][0]}"</span>);`;
    case 'penup':return ind+'<span class="fn">kalemiKaldır</span>();';
    case 'pendown':return ind+'<span class="fn">kalemiİndir</span>();';
+   case 'uturn':return ind+'<span class="fn">geriDön</span>();';
+   case 'lrand':return ind+'<span class="fn">rastgeleAçıkYöneDön</span>();';
+   case 'lmark':return ind+'<span class="fn">işaretBırak</span>();';
+   case 'lmin':return ind+'<span class="fn">enAzİşaretliYöneDön</span>();';
+   case 'lmap':return ind+'<span class="fn">duvarlarıÖlç</span>(); <span style="color:#94a3b8">// sayılar yeniden hesaplanır</span>';
+   case 'lflood':return ind+'<span class="fn">enKüçükSayıyaDön</span>();';
   }}).join('\n');
 }
 function renderCode(ns){if(mode==='robo'){$('#codeView').innerHTML=genArduino(ns);return;}if(mode==='arac'){$('#codeView').innerHTML=genArac(ns);return;}$('#codeView').innerHTML='<span style="color:#94a3b8">// Bloklarının JavaScript karşılığı</span>\n'+(gen(ns)||'<span style="color:#94a3b8">// Henüz blok yok</span>');}
@@ -485,7 +597,7 @@ function setStatus(type,html){const s=$('#status');s.className='status mt-2 '+(t
 $('#status').addEventListener('click',()=>$('#status').classList.add('gone'));
 function updateInfo(ns){
  const c=countBlocks(ns||parse(root)),it=curItem(),chips=[];
- if(mode==='maze'){chips.push(`<span class="chip-info"><i class="bi bi-boxes"></i> Blok: ${c} / hedef ${it.best}</span>`);
+ if(mode==='maze'||(mode==='lab'&&!it.race)){chips.push(`<span class="chip-info"><i class="bi bi-boxes"></i> Blok: ${c} / hedef ${it.best}</span>`);
   if(M&&M.stars.size)chips.push(`<span class="chip-info"><i class="bi bi-star-fill text-warning"></i> ${R?R.got.size:0} / ${M.stars.size}</span>`);}
  else{chips.push(`<span class="chip-info"><i class="bi bi-boxes"></i> Blok: ${c}${it.best?' / hedef '+it.best:''}</span>`);
   if(it.prog)chips.push(`<button class="chip-info" id="ghostT"><i class="bi ${ghostOn?'bi-eye-fill':'bi-eye-slash'}"></i> Hedef şekil</button>`);}
@@ -543,7 +655,7 @@ function applyPanel(){
  arena.style.setProperty('--bz',s.bz||autoBz());$('#bzVal').textContent=Math.round((s.bz||autoBz())*100)+'%';
  if(s.cph)arena.style.setProperty('--cph',(s.cph*100).toFixed(1)+'%');else arena.style.removeProperty('--cph');
  arena.style.setProperty('--cpo',ph?1:s.cpo);$('#cpOp').value=Math.round(s.cpo*100);
- arena.classList.toggle('cp-hidden',!s.cpOpen);$('#cpMini').classList.toggle('d-none',!!s.cpOpen);$('#cpFade').classList.toggle('on',!!s.autoFade);
+ const hideP=!s.cpOpen||arena.classList.contains('race');arena.classList.toggle('cp-hidden',hideP);$('#cpMini').classList.toggle('d-none',!hideP);$('#cpFade').classList.toggle('on',!!s.autoFade);
  if(s.cpw)arena.style.setProperty('--cpw',(s.cpw*100).toFixed(1)+'%');else if(ph)arena.style.setProperty('--cpw','52%');else arena.style.removeProperty('--cpw');
 }
 /* Telefonda sekmeler ve yakınlaştırma panel başlığına taşınır: her şey tek satırda */
@@ -604,7 +716,7 @@ $('#btnCenter').onclick=()=>{resetView();sfx.click();};
  canvas.addEventListener('dblclick',()=>{if(mode!=='robo')resetView();});}
 $('#hudTitle').onclick=()=>{$('#hudTitle').classList.toggle('open');setTimeout(sizeCanvas,30);};
 
-function draw(){if(!canvas.width||use3()||screen!=='game')return;mode==='maze'?drawMaze():mode==='draw'?drawTurtle():mode==='robo'?drawRobo():drawArac();}
+function draw(){if(!canvas.width||use3()||screen!=='game')return;(mode==='maze'||mode==='lab')?drawMaze():mode==='draw'?drawTurtle():mode==='robo'?drawRobo():drawArac();}
 function tween(dur,fn){return new Promise(res=>{const t0=performance.now();const f=t=>{const p=Math.min(1,(t-t0)/dur),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;fn(e);draw();if(p<1&&!stopFlag)requestAnimationFrame(f);else{fn(1);draw();res();}};requestAnimationFrame(f);});}
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
 function starPath(c,cx,cy,R1,R2){c.beginPath();for(let i=0;i<10;i++){const q=i%2?R2:R1,a=-Math.PI/2+i*Math.PI/5;c.lineTo(cx+Math.cos(a)*q,cy+Math.sin(a)*q);}c.closePath();}
@@ -767,19 +879,189 @@ function drawMaze(){
   const fw=s*.4,fh=s*.28,cs=fw/4;for(let i=0;i<4;i++)for(let j=0;j<3;j++){ctx.fillStyle=(i+j)%2?'#111827':'#fff';ctx.fillRect(gx-s*.18+i*cs,gy-s*.32+j*(fh/3),cs+.5,fh/3+.5);}}
  M.stars.forEach(k=>{if(R.got.has(k))return;const[x,y]=k.split(',').map(Number);starPath(ctx,ox+(x+.5)*s,oy+(y+.5)*s,s*.3,s*.13);ctx.fillStyle='#fbbf24';ctx.fill();ctx.lineWidth=s*.04;ctx.strokeStyle='#d97706';ctx.stroke();});
  if(R.pop){ctx.strokeStyle=`rgba(251,191,36,${1-R.pop.t})`;ctx.lineWidth=s*.08;ctx.beginPath();ctx.arc(ox+(R.pop.x+.5)*s,oy+(R.pop.y+.5)*s,s*(.2+R.pop.t*.5),0,7);ctx.stroke();}
+ if(mode==='lab')drawLab2D(s,ox,oy,th);
+ if(mode==='lab'&&LS.race)return;
  const cx=ox+(R.dx+.5)*s+Math.cos(R.da)*R.bump*s,cy=oy+(R.dy+.5)*s+Math.sin(R.da)*R.bump*s;
  drawChar2D(ctx,curChar().id,cx,cy,s,R.da,{mv:R.mv,roll:R.odo*Math.PI*1.2,t:performance.now()/1000,win:R.win});
 }
 const MD=[650,360,150];
 async function opMove(){
- const nx=R.x+DX[R.dir],ny=R.y+DY[R.dir],d=MD[speed];
+ const nx=R.x+DX[R.dir],ny=R.y+DY[R.dir],d=md();
  if(!isOpen(nx,ny)){sfx.crash();await tween(d*.35,e=>R.bump=e*.28);await tween(d*.35,e=>R.bump=.28*(1-e));R.bump=0;throw{type:'crash'};}
  sfx.move();const sx=R.dx,sy=R.dy,o0=R.odo;await tween(d,e=>{R.dx=sx+(nx-sx)*e;R.dy=sy+(ny-sy)*e;R.mv=e;R.odo=o0+e;});R.mv=0;
- R.x=nx;R.y=ny;R.dx=nx;R.dy=ny;R.trail.push([nx,ny]);
+ R.x=nx;R.y=ny;R.dx=nx;R.dy=ny;R.trail.push([nx,ny]);if(mode==='lab')labAfterMove();
  const k=nx+','+ny;if(M.stars.has(k)&&!R.got.has(k)){R.got.add(k);sfx.star();updateInfo();await tween(260,e=>R.pop={x:nx,y:ny,t:e});R.pop=null;}
  if(atGoal()&&R.got.size===M.stars.size)throw{type:'win'};
 }
-async function opTurn(dl){sfx.turn();R.dir=(R.dir+dl+4)%4;const a0=R.da,a1=a0+dl*Math.PI/2;await tween(MD[speed]*.6,e=>R.da=a0+(a1-a0)*e);R.da=a1;}
+async function opTurn(dl){sfx.turn();R.dir=(R.dir+dl+4)%4;const a0=R.da,a1=a0+dl*Math.PI/2;await tween(md()*.6*(Math.abs(dl)>1?1.4:1),e=>R.da=a0+(a1-a0)*e);R.da=a1;}
+
+/* --- labirent üretici ve benzetimler --- */
+const gOpen=(g,x,y)=>y>=0&&y<g.length&&x>=0&&x<g[0].length&&g[y][x]!=='#';
+const rndI=n=>Math.floor(Math.random()*n);
+function bfsFrom(g,sx,sy,wallFn){const H=g.length,W=g[0].length,d=[...Array(H)].map(()=>Array(W).fill(Infinity)),q=[[sx,sy]];d[sy][sx]=0;
+ for(let i=0;i<q.length;i++){const[x,y]=q[i];for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=W||ny>=H||d[ny][nx]!==Infinity||wallFn(nx,ny))continue;d[ny][nx]=d[y][x]+1;q.push([nx,ny]);}}return d;}
+function simWall(g,s,d0,goal,hand){let x=s.x,y=s.y,dir=d0,steps=0;const seen=new Set(),path=[[x,y]],ord=hand>0?[1,0,3,2]:[3,0,1,2];
+ while(steps<4000){if(x===goal.x&&y===goal.y)return{ok:true,steps,path};const k=x+','+y+','+dir;if(seen.has(k))return{ok:false,loop:true,steps,path};seen.add(k);
+  for(const o of ord){const nd=(dir+o)%4;if(gOpen(g,x+DX[nd],y+DY[nd])){dir=nd;break;}}x+=DX[dir];y+=DY[dir];steps++;path.push([x,y]);}return{ok:false,steps,path};}
+function pickMinG(g,x,y,dir,marks){let best=-1,bv=1e9;for(const o of [0,1,3,2]){const nd=(dir+o)%4,nx=x+DX[nd],ny=y+DY[nd];if(!gOpen(g,nx,ny))continue;const v=marks.get(nx+','+ny)||0;if(v<bv){bv=v;best=nd;}}return best<0?dir:best;}
+function simMarks(g,s,d0,goal,cap=3000){let x=s.x,y=s.y,dir=d0,steps=0;const marks=new Map(),path=[[x,y]];
+ while(steps<cap){if(x===goal.x&&y===goal.y)return{ok:true,steps,path};const k=x+','+y;marks.set(k,(marks.get(k)||0)+1);dir=pickMinG(g,x,y,dir,marks);x+=DX[dir];y+=DY[dir];steps++;path.push([x,y]);}return{ok:false,steps,path};}
+function simRandom(g,s,d0,goal,cap=400){let x=s.x,y=s.y,dir=d0,steps=0;const path=[[x,y]];
+ while(steps<cap){if(x===goal.x&&y===goal.y)return{ok:true,steps,path};dir=randDir(g,x,y,dir);x+=DX[dir];y+=DY[dir];steps++;path.push([x,y]);}return{ok:false,steps,path};}
+function randDir(g,x,y,dir){const o=[0,1,3].map(k=>(dir+k)%4).filter(nd=>gOpen(g,x+DX[nd],y+DY[nd]));return o.length?o[rndI(o.length)]:(dir+2)%4;}
+const knownWall=(g,known,x,y)=>x<0||y<0||y>=g.length||x>=g[0].length||(g[y][x]==='#'&&(!known||known.has(x+','+y)));
+function floodD(g,goal,known){return bfsFrom(g,goal.x,goal.y,(x,y)=>knownWall(g,known,x,y));}
+function senseInto(g,known,x,y){known.add(x+','+y);for(let k=0;k<4;k++)known.add((x+DX[k])+','+(y+DY[k]));}
+function pickFloodG(g,dist,known,x,y,dir){let best=-1,bv=Infinity;for(const o of [0,1,3,2]){const nd=(dir+o)%4,nx=x+DX[nd],ny=y+DY[nd];if(knownWall(g,known,nx,ny))continue;const v=dist[ny][nx];if(v<bv){bv=v;best=nd;}}return best<0?dir:best;}
+function simFlood(g,s,d0,goal,known=new Set()){let x=s.x,y=s.y,dir=d0,steps=0;const path=[[x,y]];
+ while(steps<3000){if(x===goal.x&&y===goal.y)return{ok:true,steps,path,known};senseInto(g,known,x,y);const dist=floodD(g,goal,known);dir=pickFloodG(g,dist,known,x,y,dir);if(!gOpen(g,x+DX[dir],y+DY[dir]))return{ok:false,steps,path};x+=DX[dir];y+=DY[dir];steps++;path.push([x,y]);}return{ok:false,steps,path};}
+function shortestPath(g,s,goal){const d=bfsFrom(g,goal.x,goal.y,(x,y)=>!gOpen(g,x,y));if(d[s.y][s.x]===Infinity)return null;const p=[[s.x,s.y]];let x=s.x,y=s.y;
+ while(d[y][x]>0){for(let k=0;k<4;k++){const nx=x+DX[k],ny=y+DY[k];if(gOpen(g,nx,ny)&&d[ny][nx]===d[y][x]-1){x=nx;y=ny;break;}}p.push([x,y]);}return p;}
+function genLab(cw,ch,kind,nStars){
+ for(let at=0;at<80;at++){
+  const W=2*cw+1,H=2*ch+1,g=[...Array(H)].map(()=>Array(W).fill('#')),seen=new Set(['0,'+(ch-1)]),st=[[0,ch-1]];g[2*ch-1][1]='.';
+  while(st.length){const[x,y]=st[st.length-1],nb=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy,dx,dy]).filter(([a,b])=>a>=0&&b>=0&&a<cw&&b<ch&&!seen.has(a+','+b));
+   if(!nb.length){st.pop();continue;}const[a,b,dx,dy]=nb[rndI(nb.length)];seen.add(a+','+b);g[2*y+1+dy][2*x+1+dx]='.';g[2*b+1][2*a+1]='.';st.push([a,b]);}
+  const S0={x:1,y:2*ch-1};let G0;
+  if(kind==='loops'){let k=Math.round(cw*ch*.22);for(let t=0;t<400&&k>0;t++){const x=1+rndI(W-2),y=1+rndI(H-2);if(g[y][x]==='#'&&((x%2===1&&y%2===0)||(x%2===0&&y%2===1))){g[y][x]='.';k--;}}}
+  if(kind==='island'){const cx=Math.floor(cw/2),cy=Math.floor(ch/2),x0=2*(cx-1),x1=2*(cx+2),y0=2*(cy-1),y1=2*(cy+2);
+   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(x===x0||x===x1||y===y0||y===y1)g[y][x]='.';
+   for(let y=2*cy;y<=2*cy+2;y++)for(let x=2*cx;x<=2*cx+2;x++)if(x%2===0&&y%2===0)g[y][x]='#';G0={x:2*cx+1,y:2*cy+1};}
+  else{const d=bfsFrom(g,S0.x,S0.y,(x,y)=>g[y][x]==='#');let bd=-1;for(let y=1;y<H;y+=2)for(let x=1;x<W;x+=2)if(d[y][x]>bd&&d[y][x]<Infinity&&(kind!=='loops'||x>=W/2)){bd=d[y][x];G0={x,y};}}
+  const dS=bfsFrom(g,S0.x,S0.y,(x,y)=>g[y][x]==='#');if(!G0||dS[G0.y][G0.x]===Infinity||dS[G0.y][G0.x]<6)continue;
+  const stars=[];if(nStars){const de=[];for(let y=1;y<H;y+=2)for(let x=1;x<W;x+=2){if((x===S0.x&&y===S0.y)||(x===G0.x&&y===G0.y)||dS[y][x]<4)continue;let n=0;for(let k=0;k<4;k++)if(g[y+DY[k]][x+DX[k]]!=='#')n++;if(n===1)de.push([x,y]);}
+   while(de.length&&stars.length<nStars)stars.push(de.splice(rndI(de.length),1)[0]);if(stars.length<nStars)continue;}
+  const dir=g[S0.y-1][S0.x]!=='#'?3:0;
+  if(kind==='island'){if(simWall(g,S0,dir,G0,1).ok||simWall(g,S0,dir,G0,-1).ok||!simMarks(g,S0,dir,G0).ok)continue;}
+  if(kind==='loops'&&!simMarks(g,S0,dir,G0,4000).ok)continue;
+  g[S0.y][S0.x]='S';g[G0.y][G0.x]='G';stars.forEach(([x,y])=>g[y][x]='*');
+  return{map:g.map(r=>r.join('')),dir};
+ }
+ return{map:['#######','#S...G#','#######'],dir:0};}
+
+/* --- çalışma durumu --- */
+let LS={marks:new Map(),known:new Set(),dist:null,steps:0,seen:new Set(),round:0,fast:false,ver:0,runs:[],cmp:[],phase:'',dec:'',short:'',reduce:[],race:null,pred:null,lim:0},LDEMO=false;
+const LL=()=>LABR[cur];
+const labUsesFlood=()=>mode==='lab'&&LL().algo==='flood';
+const labKnowAll=()=>LL().know!=='seen';
+function labDist(){const L=LL();if(L.algo!=='flood')return null;LS.dist=floodD(M.grid,M.goal,labKnowAll()?null:LS.known);return LS.dist;}
+function labBorderKnown(){for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++)if(x===0||y===0||x===M.cols-1||y===M.rows-1)LS.known.add(x+','+y);}
+function labResetRound(keepKnown){LS.marks=new Map();if(!keepKnown){LS.known=new Set();labBorderKnown();}LS.steps=0;LS.seen=new Set();LS.lim=M.rows*M.cols*(LL().algo==='rastgele'?12:6);resetRobot();labDist();LS.ver++;}
+function newLabMaze(){const L=LL(),m=genLab(L.size[0],L.size[1],L.kind,L.stars||0);LS.dist=null;LS.marks=new Map();LS.known=new Set();LS.race=null;loadMaze({map:m.map,dir:m.dir});LS.race=null;labResetRound();if(use3())rebuild3d();draw();renderLabCard();}
+const md=()=>mode==='lab'?(LS.fast?55:[430,210,80][speed]):MD[speed];
+async function labFace(nd){const rel=(nd-R.dir+4)%4;if(rel===1)await opTurn(1);else if(rel===3)await opTurn(-1);else if(rel===2)await opTurn(2);}
+function labAfterMove(){LS.steps++;LS.ver++;if(LS.steps>LS.lim)throw{type:'limit'};renderLabCard();}
+function labMark(){const k=R.x+','+R.y;LS.marks.set(k,(LS.marks.get(k)||0)+1);LS.ver++;sfx.pen();R.pop={x:R.x,y:R.y,t:.6};setTimeout(()=>{if(R)R.pop=null;},160);}
+function labMap(){senseInto(M.grid,LS.known,R.x,R.y);labDist();LS.ver++;sfx.click();}
+const labDet=ns=>!/"t":"(lrand|lmark|lmin|lmap|lflood)"/.test(JSON.stringify(toSpec(ns)));
+async function labOnce(ns){try{await exec(ns);return{type:'end'};}catch(e){if(e&&e.type)return e;throw e;}}
+async function labRun(ns){const L=LL(),rounds=LDEMO?1:L.rounds||1;LS.runs=[];LS.cmp=[];LS.det=labDet(ns);LS.dec='';LS.short='';LS.reduce=[];LS.phase='';
+ for(let r=0;r<rounds;r++){LS.round=r;LS.fast=r>0;
+  if(r>0){setStatus('run',`Harika! Şimdi <b>${r+1}. labirent</b> (${r+1}/${rounds}). Algoritman her labirentte çalışmalı…`);sfx.star();await sleep(700);newLabMaze();await sleep(500);}
+  else labResetRound();
+  LS.phase=L.twoRuns?'kesif':'';renderLabCard();
+  const g0=M.grid.map(r=>r.join('')),res=await labOnce(ns);
+  if(res.type==='loop'&&L.loopWin)return{type:'labwin',loop:true};
+  if(res.type!=='win')return{...res,round:r};
+  const sp=shortestPath(M.grid,M.start,M.goal);LS.cmp.push({mine:LS.steps,short:sp?sp.length-1:0,rh:L.cmp?simWall(M.grid,M.start,M.dir,M.goal,1).steps:0});
+  if(L.shorten&&!stopFlag)await labShorten();
+  if(L.twoRuns&&!stopFlag){const k1=LS.steps;LS.runs.push(k1);setStatus('run','Keşif turu bitti! Robot başa dönüyor, şimdi <b>hız turu</b>…');sfx.star();await sleep(900);
+   LS.phase='hiz';labResetRound(true);LS.fast=false;renderLabCard();const r2=await labOnce(ns);if(r2.type!=='win')return{...r2,round:r,phase:'hiz'};LS.runs.push(LS.steps);}
+ }
+ return{type:'labwin'};}
+/* yol kısaltma: kavşak kararları */
+function labDecisions(trail){let s='';for(let i=1;i<trail.length-1;i++){const[a,b]=trail[i-1],[x,y]=trail[i],[c,d]=trail[i+1];let n=0;for(let k=0;k<4;k++)if(isOpen(x+DX[k],y+DY[k]))n++;
+  const din=DX.findIndex((v,k)=>v===x-a&&DY[k]===y-b),dout=DX.findIndex((v,k)=>v===c-x&&DY[k]===d-y),rel=(dout-din+4)%4;if(n>=3||n===1)s+='SRBL'[rel];}return s;}
+const RED=[['LBR','B'],['LBS','R'],['LBL','S'],['SBL','R'],['SBS','B'],['RBL','B'],['RBR','S'],['RBS','L'],['SBR','L']];
+async function labShorten(){const tr=R.trail.slice();let s=labDecisions(tr);LS.dec=s;LS.phase='kisalt';LS.reduce=[s];renderLabCard();await sleep(1200);
+ for(let g=0;g<60&&/B/.test(s);g++){const rule=RED.find(([a])=>s.includes(a));if(!rule)break;s=s.replace(rule[0],rule[1]);LS.reduce.push(s);LS.short=s;sfx.click();renderLabCard(rule);await sleep(LS.fast?250:700);}
+ LS.short=s;const st=[];tr.forEach(([x,y])=>{const i=st.findIndex(p=>p[0]===x&&p[1]===y);if(i>=0)st.length=i+1;else st.push([x,y]);});
+ setStatus('run',`Kısa yol hazır: <b>${escH(s||'(kavşak yok)')}</b>. Hız turu başlıyor!`);await sleep(900);LS.phase='hiz';labResetRound(true);LS.fast=true;renderLabCard();
+ try{for(let i=1;i<st.length;i++){if(stopFlag)break;const[x,y]=st[i],nd=DX.findIndex((v,k)=>v===x-R.x&&DY[k]===y-R.y);await labFace(nd);await opMove();}}catch(e){if(!(e&&e.type==='win'))throw e;}
+ LS.runs=[tr.length-1,st.length-1];LS.fast=false;}
+/* yarış */
+function labRacePaths(){const g=M.grid,s=M.start,d=M.dir,G=M.goal;const ps={rnd:simRandom(g,s,d,G,500),rh:simWall(g,s,d,G,1),mk:simMarks(g,s,d,G),fl:simFlood(g,s,d,G),bfs:(()=>{const p=shortestPath(g,s,G);return{ok:!!p,steps:p?p.length-1:0,path:p||[[s.x,s.y]]};})()};return ps;}
+async function runRace(){const ps=labRacePaths(),T0=performance.now();LS.race={ps,i:0,done:{},order:[]};setRunning(true);stopFlag=false;sfx.click();setStatus('run','Yarış başladı! Robotları izle…');
+ const mx=Math.max(...Object.values(ps).map(p=>p.path.length));let i=0;
+ while(i<mx&&!stopFlag){i++;LS.race.i=i;RACERS.forEach(r=>{const p=ps[r.k];if(!LS.race.done[r.k]&&i>=p.path.length-1){LS.race.done[r.k]=1;if(p.ok){LS.race.order.push(r.k);sfx.star();}}});LS.ver++;renderLabCard();draw();await sleep(LS.fast?25:[160,90,40][speed]);
+  if(Object.keys(LS.race.done).length===RACERS.length)break;}
+ setRunning(false);if(stopFlag){setStatus('info','Yarış durduruldu.');return;}
+ const best=Math.min(...RACERS.map(r=>ps[r.k].ok?ps[r.k].steps:1e9)),ok=!!LS.pred&&ps[LS.pred].ok&&ps[LS.pred].steps===best;renderLabCard();
+ const a=award('l'+LL().id,LL().pts,LS.pred?(ok?3:2):1);sfx.win();
+ const lines=RACERS.map(r=>({r,p:ps[r.k]})).sort((a,b)=>(a.p.ok?a.p.steps:1e9)-(b.p.ok?b.p.steps:1e9)).map(({r,p},j)=>`${j+1}. ${r.n}: ${p.ok?p.steps+' adım':'takıldı / pes etti'}`).join('<br>');
+ showWin(a,ok?'Tahminin doğru!':'Yarış bitti!',`${LS.pred?(ok?'Kazananı doğru bildin! ':'Tahminin '+RACERS.find(r=>r.k===LS.pred).n+' idi. '):''}Sonuçlar:<br>${lines}<br><small>Haritayı bilen robot en kısa yolu baştan hesaplar; taşkın doldurma öğrene öğrene ona yaklaşır.</small>`);}
+function renderLabCard(rule){const box=$('#labCard');if(mode!=='lab'||screen!=='game'){box.classList.add('d-none');return;}const L=LL();box.classList.remove('d-none');let h='';
+ if(L.race){h=`<span class="env-t"><i class="bi bi-trophy-fill"></i> ${LS.race?'Yarış':'Tahminin:'}</span>`+RACERS.map(r=>{const p=LS.race&&LS.race.ps[r.k],pos=LS.race?LS.race.order.indexOf(r.k):-1;
+   return `<button class="race-chip${LS.pred===r.k?' on':''}" data-race="${r.k}" style="--rc:${r.c}"${LS.race&&running?' disabled':''}><i class="bi bi-circle-fill"></i> ${r.n}${p?` <b>${pos>=0?'#'+(pos+1)+' · ':''}${Math.min(LS.race.i,p.path.length-1)}</b>`:''}</button>`;}).join('');}
+ else{const rds=LDEMO?1:L.rounds||1;h=`<span class="tl"><i class="bi bi-grid-3x3-gap"></i> Labirent <b>${(LS.round||0)+1}/${rds}</b></span><span class="tl"><i class="bi bi-signpost"></i> Adım <b>${LS.steps}</b></span>`;
+  if(L.twoRuns)h+=`<span class="tl"><i class="bi bi-flag"></i> ${LS.phase==='hiz'?'Hız turu':'Keşif turu'}${LS.runs.length?` · keşif ${LS.runs[0]} adım`:''}</span>`;
+  if(L.algo==='isaret')h+=`<span class="tl"><i class="bi bi-geo-alt"></i> İşaret <b>${[...LS.marks.values()].reduce((a,b)=>a+b,0)}</b></span>`;
+  if(L.algo==='flood'&&R&&LS.dist){const v=LS.dist[R.y][R.x];h+=`<span class="tl"><i class="bi bi-water"></i> Buradaki sayı <b>${v===Infinity?'?':v}</b></span>`;}
+  if(L.shorten&&LS.reduce.length){h+=`<span class="tl dec"><i class="bi bi-journal-text"></i> Kararlar: <code>${escH(LS.reduce[0])||'–'}</code></span>`;if(LS.reduce.length>1)h+=`<span class="tl dec"><i class="bi bi-scissors"></i> ${rule?`<small>${rule[0]}→${rule[1]}</small> `:''}<code>${escH(LS.reduce[LS.reduce.length-1])}</code></span>`;}}
+ box.innerHTML=h;}
+$('#labCard').addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b||running)return;LS.pred=b.dataset.race;sfx.click();if(LS.race){LS.race=null;draw();}renderLabCard();setStatus('info',`Tahminin: <b>${escH(RACERS.find(r=>r.k===LS.pred).n)}</b>. Şimdi Çalıştır’a bas!`);});
+/* algoritma kartı */
+let algoSel=null;
+function renderAlgo(k){algoSel=k;const A=ALGO[k];
+ $('#algoNav').innerHTML=Object.entries(ALGO).map(([id,a])=>`<button class="${id===k?'on':''}" data-al="${id}" style="--ac:${a.c}"><i class="bi ${a.ic}"></i> ${a.n}</button>`).join('');
+ $('#algoBody').innerHTML=`<div class="algo-hero" style="--ac:${A.c}"><div class="ah-ic"><i class="bi ${A.ic}"></i></div><div><div class="small fw-bold text-uppercase opacity-75">${A.k}</div><h4 class="m-0">${A.n}</h4></div></div>
+  <p class="mt-3">${A.story}</p>
+  <div class="algo-sec"><h6><i class="bi bi-list-ol"></i> Kurallar</h6><ol>${A.rules.map(r=>`<li>${r}</li>`).join('')}</ol></div>
+  <div class="algo-sec"><h6><i class="bi bi-puzzle"></i> Bloklarla</h6><pre class="algo-code">${A.code.map(escH).join('\n')}</pre></div>
+  <div class="row g-2">${A.plus.length?`<div class="col-sm-6"><div class="algo-pm plus"><h6><i class="bi bi-hand-thumbs-up-fill"></i> Güçlü yanı</h6><ul>${A.plus.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`:''}${A.minus.length?`<div class="col-sm-6"><div class="algo-pm minus"><h6><i class="bi bi-exclamation-triangle-fill"></i> Zayıf yanı</h6><ul>${A.minus.map(x=>`<li>${x}</li>`).join('')}</ul></div></div>`:''}</div>
+  <div class="algo-where mt-2"><i class="bi bi-trophy"></i> ${A.where}</div>`;
+ $('#algoDemo').classList.toggle('d-none',!(screen==='game'&&mode==='lab'&&LL().algo===k&&LL().sol));}
+const algoModal=new bootstrap.Modal('#algoModal');
+$('#algoNav').onclick=e=>{const b=e.target.closest('[data-al]');if(b){sfx.click();renderAlgo(b.dataset.al);}};
+function openAlgo(k){renderAlgo(k);algoModal.show();}
+$('#btnAlgo').onclick=()=>{sfx.click();openAlgo(LL().algo);};
+$('#btnAlgoLib').onclick=()=>{sfx.click();openAlgo('rastgele');};
+$('#btnLabNewMaze').onclick=()=>{if(running)return;sfx.turn();newLabMaze();setStatus('info','Yeni bir labirent oluşturuldu. Algoritman bunda da çalışacak mı?');};
+let demoSave=null;
+$('#algoDemo').onclick=()=>{algoModal.hide();if(running)return;const L=LL();demoSave=toSpec(parse(root));LDEMO=true;loadProgram(L.sol);setStatus('hint','🎓 Algoritmayı izle: robot kuralları tek tek uyguluyor.');setTimeout(()=>runProgram(),500);};
+function demoEnd(){LDEMO=false;loadProgram(demoSave||[]);demoSave=null;changed();setStatus('info','Gösteri bitti. Şimdi sıra sende: algoritmayı bloklarla kendin yaz!');}
+function labResult(res,ns){const L=LL();updateInfo(ns);
+ if(LDEMO){demoEnd();return;}
+ if(res.type==='labwin'){const c=countBlocks(ns),a=award('l'+L.id,L.pts,starsFor(c,L.best));sfx.win();tween(500,e=>R.win=Math.sin(e*Math.PI)).then(()=>R.win=0);
+  let t;if(res.loop)t='Keşfettin! Robot adanın çevresinde aynı yerden aynı yöne tekrar geçti: duvar takibi bu labirentte <b>sonsuz döngüye</b> girer. Çözümü 3. basamakta, işaret bırakan robotta göreceksin.';
+  else if(L.shorten)t=`Keşif turu <b>${LS.runs[0]} adım</b>, kısaltılmış hız turu <b>${LS.runs[1]} adım</b> sürdü. Kararlar: <code>${escH(LS.dec)}</code> → <code>${escH(LS.short||'-')}</code>`;
+  else if(L.twoRuns)t=`Keşif turu <b>${LS.runs[0]} adım</b>, hız turu <b>${LS.runs[1]} adım</b>. En kısa yol ${LS.cmp[0]?LS.cmp[0].short:'?'} adımdı. Robotun öğrendi!`;
+  else t=`Algoritman ${LS.cmp.length} labirentin hepsinde çalıştı! Adımların: ${LS.cmp.map(q=>`<b>${q.mine}</b>`).join(', ')} · en kısa yollar: ${LS.cmp.map(q=>q.short).join(', ')}.`+(L.cmp?` Sağ el kuralı aynı labirentlerde: ${LS.cmp.map(q=>q.rh).join(', ')} adım.`:'');
+  setStatus('ok','Görev tamam!');showWin(a,res.loop?'Keşif tamam!':'Algoritma çalıştı!',t+(a.ans?' (Cevabı gördüğün için en fazla 1 yıldız.)':''));return;}
+ const rn=res.round>0?` (${res.round+1}. labirentte)`:'',ifs=JSON.stringify(toSpec(ns));
+ if(res.type==='stop'){setStatus('info','Program durduruldu.');return;}
+ if(res.type==='empty'){setStatus('err','Döngünün içi boş! İçine blok ekle.');flagError(res.el);return;}
+ if(res.type==='crash'){setStatus('err','Robot duvara çarptı'+rn+'.');flagError(res.el);showFail('Robot duvara çarptı'+rn,'<ul><li>“İleri git” demeden önce önünün açık olduğundan emin ol: “Eğer önüm açıksa” bloğunu kullan.</li>'+(/lmap/.test(ifs)||L.know!=='seen'?'':'<li>Bu labirentte robot duvarları bilmiyor: önce <b>Duvarları ölç</b> bloğu gelmeli.</li>')+'<li>Labirent her turda değiştiği için sabit adımlar işe yaramaz; sensörlere bakan bir kural yaz.</li></ul>');return;}
+ if(res.type==='loop'){setStatus('err','Sonsuz döngü'+rn+'!');flagError(null);showFail('Robot aynı yerde dönüp duruyor'+rn,'Robot aynı kareden aynı yöne ikinci kez geçti; bu program burada hiç bitmez.<ul>'+(L.kind==='island'?'<li>Bu bir <b>ada tuzağı</b>: duvar takibi buraya yetmez. İşaret bırakan robotu dene!</li>':'<li>Dönüş sırana bak: her durumda robot ilerleyebiliyor mu?</li>')+'</ul>');return;}
+ if(res.type==='limit'){setStatus('err','Robot çok uzun dolaştı'+rn+'.');flagError(null);showFail('Robot yorgun düştü'+rn,`Robot ${LS.steps} adım attı ama hedefe ulaşamadı.<ul><li>Aynı yerlerde dönüp duruyor olabilir mi? Adım adım izle.</li>${L.algo==='isaret'?'<li>Her adımda önce işaret bırakmayı unutma.</li>':''}</ul>`);return;}
+ setStatus('err','Program bitti ama robot hedefe ulaşmadı'+rn+'.');flagError(null);
+ showFail('Robot hedefe varmadı'+rn,(/"t":"while"/.test(ifs)?'Döngü hedefe varmadan bitti.':'Labirent her seferinde değiştiği için blokları <b>Hedefe kadar tekrarla</b> içine koy.')+(M.stars.size&&R.got.size<M.stars.size?` ${M.stars.size-R.got.size} yıldız da eksik.`:''));}
+function drawLab2D(s,ox,oy,th){const L=LL(),c=ctx;
+ if(!labKnowAll()){for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){if(M.grid[y][x]!=='#'||LS.known.has(x+','+y))continue;const px=ox+x*s,py=oy+y*s;c.fillStyle=th.path;c.globalAlpha=.72;c.fillRect(px,py,s+.5,s+.5);c.globalAlpha=1;
+  c.save();c.setLineDash([s*.12,s*.1]);c.strokeStyle=th.dark?'rgba(148,163,184,.55)':'rgba(71,85,105,.45)';c.lineWidth=Math.max(1,s*.04);c.strokeRect(px+s*.12,py+s*.12,s*.76,s*.76);c.restore();}}
+ if(L.algo==='flood'&&LS.dist){c.textAlign='center';c.textBaseline='middle';c.font=`900 ${s*.34}px Nunito,system-ui,sans-serif`;
+  const mx=Math.max(1,...LS.dist.flat().filter(v=>v<Infinity));
+  for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){const v=LS.dist[y][x];if(v===Infinity||knownWall(M.grid,labKnowAll()?null:LS.known,x,y))continue;const q=v/mx;
+   c.fillStyle=`hsla(${175-q*150},75%,${th.dark?62:38}%,${M.grid[y][x]==='#'?.45:.95})`;c.fillText(v,ox+(x+.5)*s,oy+(y+.5)*s);}}
+ if(LS.marks.size){LS.marks.forEach((n,k)=>{const[x,y]=k.split(',').map(Number),cx=ox+(x+.5)*s,cy=oy+(y+.78)*s,col=n>=3?'#dc2626':n===2?'#f97316':'#eab308';
+  for(let i=0;i<Math.min(n,3);i++){c.fillStyle=col;c.beginPath();c.arc(cx+(i-(Math.min(n,3)-1)/2)*s*.18,cy,s*.075,0,7);c.fill();}
+  if(n>3){c.fillStyle=col;c.font=`900 ${s*.22}px Nunito,sans-serif`;c.textAlign='center';c.fillText(n,cx,cy-s*.2);}});}
+ if(LS.race){const i=LS.race.i;RACERS.forEach((r,j)=>{const p=LS.race.ps[r.k].path,q=p[Math.min(i,p.length-1)],a=(j/RACERS.length)*Math.PI*2,cx=ox+(q[0]+.5)*s+Math.cos(a)*s*.2,cy=oy+(q[1]+.5)*s+Math.sin(a)*s*.2;
+  c.fillStyle='rgba(0,0,0,.25)';c.beginPath();c.arc(cx+s*.03,cy+s*.05,s*.17,0,7);c.fill();c.fillStyle=r.c;c.beginPath();c.arc(cx,cy,s*.17,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=s*.04;c.stroke();
+  c.fillStyle='#fff';c.font=`900 ${s*.18}px Nunito,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(r.n[0],cx,cy+s*.01);});}
+}
+/* 3B katman */
+const numTexC={};const numTex=(v,col)=>numTexC[v+col]||(numTexC[v+col]=cvTex(64,64,(x,w,h)=>{x.font='900 44px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(255,255,255,.9)';x.strokeText(v,w/2,h/2+2);x.fillStyle=col;x.fillText(v,w/2,h/2+2);}));
+function syncLab3(f,t){if(!f.lab3){f.lab3=new THREE.Group();three.grp.add(f.lab3);f.lver=-1;}
+ if(f.lver!==LS.ver){f.lver=LS.ver;const g=f.lab3;while(g.children.length)g.remove(g.children[0]);const L=LL(),kn=labKnowAll()?null:LS.known;
+  if(f.walls&&!labKnowAll()){const fogM=f.fogM||(f.fogM=new THREE.MeshStandardMaterial({color:LIN(TH().wall),transparent:true,opacity:.22,depthWrite:false}));f.walls.forEach((w,k)=>{const on=LS.known.has(k);w.m.material=on?w.mat:fogM;if(w.d)w.d.visible=on;});}
+  if(L.algo==='flood'&&LS.dist){const mx=Math.max(1,...LS.dist.flat().filter(v=>v<Infinity));for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){const v=LS.dist[y][x];if(v===Infinity||knownWall(M.grid,kn,x,y))continue;
+   const col=`hsl(${175-v/mx*150},75%,35%)`,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(v,col),transparent:true,depthWrite:false}));sp.scale.set(.42,.42,1);sp.position.set(f.ox+x,M.grid[y][x]==='#'?.62:.38,f.oz+y);g.add(sp);}}
+  LS.marks.forEach((n,k)=>{const[x,y]=k.split(',').map(Number),col=n>=3?'#dc2626':n===2?'#f97316':'#eab308';for(let i=0;i<Math.min(n,3);i++)part(g,cyl(.07,.07,.03,14),SM(col,{emissive:col,emissiveIntensity:.5}),f.ox+x+(i-(Math.min(n,3)-1)/2)*.17,.12,f.oz+y+.28,{shadow:false});});
+  if(LS.race&&!f.racers){f.racers=RACERS.map(r=>{const m=new THREE.Group();part(m,cyl(.14,.17,.26,18),SM(r.c,{roughness:.35}),0,.2,0);part(m,sph(.11),SM(r.c,{emissive:r.c,emissiveIntensity:.4}),0,.4,0);const gl=glowSprite(r.c,.6,.35);gl.position.y=.3;m.add(gl);three.grp.add(m);return m;});}}
+ if(f.racers){f.racers.forEach((m,j)=>{m.visible=!!LS.race;if(!LS.race)return;const p=LS.race.ps[RACERS[j].k].path,q=p[Math.min(LS.race.i,p.length-1)],a=j/RACERS.length*Math.PI*2;m.position.set(f.ox+q[0]+Math.cos(a)*.2,.05+Math.abs(Math.sin(t*8+j))*.05,f.oz+q[1]+Math.sin(a)*.2);});}
+ f.ch.visible=!LS.race;}
+
 
 /* ================= Turtle engine ================= */
 const TS={px:[7,3.2,1],turn:[420,230,80]};
@@ -947,10 +1229,10 @@ function buildMaze3D(){
  part(g,new THREE.BoxGeometry(W,.5,D),[dm,dm,gm,dm,dm,dm],0,-.25,0,{shadow:false});
  part(g,new THREE.ConeGeometry(Math.min(W,D)/2*.92,span*.55+1.2,7,1),SM(th.dark?'#292524':'#78573a',{roughness:1,flatShading:true}),0,-.5-(span*.55+1.2)/2,0,{rx:Math.PI,shadow:false});
  const tileM=new THREE.MeshStandardMaterial({map:noiseTex(th.tile,th.path,140),roughness:.75}),tileM2=new THREE.MeshStandardMaterial({map:noiseTex(mixC(th.tile,'#000000',.06),th.path,140),roughness:.75}),baseM=SM(th.path,{roughness:.9});
- const wallM=new THREE.MeshStandardMaterial({map:noiseTex(mixC(th.wall,'#000000',.1),mixC(th.dot,'#000000',.25),260),roughness:.9}),deco=DECOR[th.id]||DECOR._;
+ const wallM=new THREE.MeshStandardMaterial({map:noiseTex(mixC(th.wall,'#000000',.1),mixC(th.dot,'#000000',.25),260),roughness:.9}),deco=DECOR[th.id]||DECOR._,walls=new Map();
  for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){
   const X=ox+x,Z=oz+y,h=(x*73+y*151)%97;
-  if(M.grid[y][x]==='#'){part(g,rbox(.98,.46,.98,.08),wallM,X,.23,Z);const k=deco[h%deco.length];if(k!=='none'){const d=decor(k,th,h);d.position.set(X+((h%5)-2)*.04,.46,Z+((h%3)-1)*.05);d.rotation.y=h;g.add(d);}}
+  if(M.grid[y][x]==='#'){const wm=part(g,rbox(.98,.46,.98,.08),wallM,X,.23,Z),w={m:wm,mat:wallM};walls.set(x+','+y,w);const k=deco[h%deco.length];if(k!=='none'){const d=decor(k,th,h);d.position.set(X+((h%5)-2)*.04,.46,Z+((h%3)-1)*.05);d.rotation.y=h;g.add(d);w.d=d;}}
   else{part(g,new THREE.BoxGeometry(1,.04,1),baseM,X,.02,Z,{shadow:false});part(g,rbox(.9,.07,.9,.03),(x+y)%2?tileM:tileM2,X,.06,Z,{shadow:false});}
  }
  const gx=ox+M.goal.x,gz=oz+M.goal.y;
@@ -968,7 +1250,7 @@ function buildMaze3D(){
  M.stars.forEach(k=>{const[x,y]=k.split(',').map(Number),s=new THREE.Group();s.position.set(ox+x,.5,oz+y);part(s,starG,starM);const gl=glowSprite('#fde047',.75,.4);s.add(gl);g.add(s);stars.set(k,s);});
  const pop=part(g,new THREE.TorusGeometry(.3,.04,8,24),new THREE.MeshBasicMaterial({color:LIN('#fde047'),transparent:true,blending:THREE.AdditiveBlending}),0,.5,0,{shadow:false,rx:Math.PI/2});pop.visible=false;
  const ch=makeChar3(curChar().id);g.add(ch);const trail=new THREE.Group();g.add(trail);
- three.ref={...three.ref,kind:'maze',ox,oz,ch,stars,trail,trailN:-1,pop,flag,ring,spk,span};
+ three.ref={...three.ref,kind:'maze',ox,oz,ch,stars,trail,trailN:-1,pop,flag,ring,spk,span,walls,lab3:null,racers:null};
  fitCamera();
 }
 function buildDraw3D(){
@@ -982,7 +1264,7 @@ function buildDraw3D(){
  const segs=new THREE.Group();g.add(segs);const ch=makeChar3(curChar().id);ch.scale.setScalar(.55);g.add(ch);
  three.ref={...three.ref,kind:'draw',segs,ch,segMats:{},span:6.4};fitCamera();
 }
-function rebuild3d(){if(!three||screen!=='game')return;if(mode==='maze'&&M)buildMaze3D();else if(mode==='draw')buildDraw3D();else if(mode==='robo')buildRobo3D();else if(mode==='arac'&&VH)buildArac3D();}
+function rebuild3d(){if(!three||screen!=='game')return;if((mode==='maze'||mode==='lab')&&M)buildMaze3D();else if(mode==='draw')buildDraw3D();else if(mode==='robo')buildRobo3D();else if(mode==='arac'&&VH)buildArac3D();}
 function fitCamera(){
  if(!three||!three.ref.kind)return;const cam=three.cam;
  const f0=three.ref,ex=f0.kind==='maze'?Math.max(M.cols,M.rows*.9)+1.4:f0.kind==='robo'?20:f0.kind==='arac'?(f0.ty==='plane'?11:f0.ty==='car'?ARAC[cur].world.w*VS.car+1:f0.ty==='drone'?21:52):7,vf=cam.fov*Math.PI/180,a=FIT.w/Math.max(1,FIT.H),hf=2*Math.atan(Math.tan(vf/2)*a);
@@ -999,6 +1281,7 @@ function sync3d(t){
   f.ring.scale.setScalar(1+Math.sin(t*3)*.06);f.spk.rotation.y=t*.8;
   const pa=f.flag.geometry.attributes.position,b=f.flag.userData.base;for(let i=0;i<pa.count;i++){const x=b[i*3];pa.array[i*3+2]=Math.sin(x*14-t*6)*.035*(x/.46);}pa.needsUpdate=true;f.flag.geometry.computeVertexNormals();
   if(R.pop){f.pop.visible=true;f.pop.position.set(f.ox+R.pop.x,.5,f.oz+R.pop.y);f.pop.scale.setScalar(1+R.pop.t*1.6);f.pop.material.opacity=1-R.pop.t;}else f.pop.visible=false;
+  if(mode==='lab')syncLab3(f,t);
   if(f.trailN!==R.trail.length){while(f.trail.children.length)f.trail.remove(f.trail.children[0]);const tg=keepG('trail',()=>new THREE.CylinderGeometry(.07,.07,.015,16)),tm=f.tm||(f.tm=SM(TH().a[0],{emissive:TH().a[0],emissiveIntensity:.8,transparent:true,opacity:.75}));
    R.trail.forEach(([x,y])=>part(f.trail,tg,tm,f.ox+x,.105,f.oz+y,{shadow:false}));f.trailN=R.trail.length;}
  }else if(f.kind==='draw'&&T){
@@ -1761,7 +2044,8 @@ function mark(el,on){if(el)el.classList.toggle('running',on);}
 async function exec(ns){
  for(const n of ns){
   if(stopFlag)throw{type:'stop'};
-  if(mode!=='robo'&&mode!=='arac'&&++steps>1500)throw{type:'limit',el:n.el};
+  if(mode!=='robo'&&mode!=='arac'&&mode!=='lab'&&++steps>1500)throw{type:'limit',el:n.el};
+  if(LDEMO&&n.say)setStatus('hint','🎓 '+escH(n.say));
   const leaf=!BLOCKS[n.t].container;
   if(DEMO&&n.say)dersSay(n.say);
   if(leaf)mark(n.el,true);else n.el.classList.add('inside');
@@ -1772,7 +2056,14 @@ async function exec(ns){
     case 'left':await opTurn(-1);break;
     case 'right':await opTurn(1);break;
     case 'repeat':for(let i=0;i<n.n;i++)await exec(n.body);break;
-    case 'while':{if(!n.body.length)throw{type:'empty',el:n.el};let g=0;while(!atGoal()){if(++g>400)throw{type:'limit',el:n.el};await exec(n.body);}break;}
+    case 'while':{if(!n.body.length)throw{type:'empty',el:n.el};let g=0;const lab=mode==='lab';while(lab?!(atGoal()&&R.got.size===M.stars.size):!atGoal()){if(++g>(lab?LS.lim*4:400))throw{type:lab?'limit':'limit',el:n.el};
+     if(lab&&LS.det){const k=R.x+','+R.y+','+R.dir;if(LS.seen.has(k))throw{type:'loop',el:n.el};LS.seen.add(k);}await exec(n.body);}break;}
+    case 'uturn':await opTurn(2);break;
+    case 'lrand':await labFace(randDir(M.grid,R.x,R.y,R.dir));break;
+    case 'lmark':labMark();await sleep(md()*.35);break;
+    case 'lmin':await labFace(pickMinG(M.grid,R.x,R.y,R.dir,LS.marks));break;
+    case 'lmap':labMap();await sleep(md()*.35);break;
+    case 'lflood':{if(!LS.dist)labDist();await labFace(pickFloodG(M.grid,LS.dist,labKnowAll()?null:LS.known,R.x,R.y,R.dir));break;}
     case 'ifelse':await exec(stepCond(sense(n.cond))?n.body:n.else);break;
     case 'fwd':await tFwd(n.n);break;
     case 'tr':await tTurn(n.angle);break;
@@ -1794,23 +2085,24 @@ async function exec(ns){
     case 'vif':await exec(stepCond(vcond(n))?n.body:n.else);break;
     case 'dtake':case 'dland':case 'dup':case 'ddown':case 'dfwd':case 'dturn':case 'dgo':case 'dphoto':case 'dwater':case 'dreport':await dCmd(n);break;
    }
-   if(leaf&&mode==='maze')await sleep(MD[speed]*.12);
+   if(leaf&&(mode==='maze'||mode==='lab'))await sleep(md()*.12);
   }catch(err){if(err&&err.type==='crash'&&!err.el)err.el=n.el;throw err;}
   finally{if(leaf)mark(n.el,false);else n.el.classList.remove('inside');}
  }
 }
 function setRunning(on){running=on;if(on)$('#hudTitle').classList.remove('open');ws.classList.toggle('locked',on);['#btnRun','#btnRun2'].forEach(s=>$(s).disabled=on&&!stepMode);arena.classList.toggle('stepping',on&&stepMode);['#btnStop','#btnStop2'].forEach(s=>$(s).disabled=!on);arena.classList.toggle('fading',on&&!!P.settings.autoFade&&!document.body.classList.contains('phone'));}
 async function runProgram(){
- if(running){if(stepMode){stepMode=false;stepNext();setRunning(true);setStatus('run','Program normal hızda devam ediyor…');}return;}audio();hideFail();const wantStep=stepMode;stepMode=false;
+ if(running){if(stepMode){stepMode=false;stepNext();setRunning(true);setStatus('run','Program normal hızda devam ediyor…');}return;}audio();hideFail();
+ if(mode==='lab'&&LL().race){runRace();return;}const wantStep=stepMode;stepMode=false;
  const ns=parse(root);lastNs=ns;
  if(!ns.length){sfx.err();setStatus('err','Programın boş! Önce paletten blok ekle.');return;}
  $$('.blk.error',ws).forEach(b=>b.classList.remove('error'));
  if(mode==='robo'){if(!PARTSL.some(p=>p.pin)){sfx.err();setStatus('err','Önce karta en az bir parça bağla (panelde “Devre” sekmesi).');setTab('devre');return;}SIM={out:{},tone:{},serial:[]};$('#serialOut').textContent='';TRK={flags:{},trans:{},last:{},good:{},stable:{},won:false};}
  else if(mode==='arac'){if(MJS.kit!==ARAC[cur].veh){sfx.err();setStatus('err',`Önce Atölye’de ${escH(KITS[ARAC[cur].veh][0])}’i araca tak (Montaj sekmesi).`);setTab('devre');return;}if(ARAC[cur].world.draw&&lineLen()<300){sfx.err();setLineDraw(true);if(use3())setView(false);setStatus('err',`Önce sahneye en az 300 cm uzunluğunda siyah bir çizgi çiz (şu an ${Math.round(lineLen())} cm). Üstteki <b>Çiz</b> düğmesi açık.`);return;}setLineDraw(false);resetVeh();}
- else mode==='maze'?resetRobot():resetTurtle();
+ else if(mode==='lab'){if(LL().race){runRace();return;}}else mode==='maze'?resetRobot():resetTurtle();
  stopFlag=false;steps=0;stepMode=wantStep;setRunning(true);setStatus('run',mode==='robo'?'Program kartta çalışıyor… Girişleri alttaki <b>Ortam</b> kutusundan değiştir.':mode==='arac'?'Araç programı çalışıyor… Sensörleri alttaki kutudan izle.':'Program çalışıyor…');
- let res;try{await exec(ns);res={type:'end'};}catch(e){res=e&&e.type?e:{type:'error'};if(!(e&&e.type))console.error(e);}
- stepMode=false;stepPaused=false;setRunning(false);mode==='maze'?mazeResult(res,ns):mode==='draw'?drawResult(res,ns):mode==='robo'?roboResult(res,ns):aracResult(res,ns);
+ let res;try{if(mode==='lab')res=await labRun(ns);else{await exec(ns);res={type:'end'};}}catch(e){res=e&&e.type?e:{type:'error'};if(!(e&&e.type))console.error(e);}
+ stepMode=false;stepPaused=false;setRunning(false);mode==='lab'?labResult(res,ns):mode==='maze'?mazeResult(res,ns):mode==='draw'?drawResult(res,ns):mode==='robo'?roboResult(res,ns):aracResult(res,ns);
 }
 function flagError(el){sfx.err();if(el){el.classList.add('error');el.scrollIntoView({block:'nearest',behavior:'smooth'});}const w=$('#stageWrap');w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake');}
 
@@ -1890,7 +2182,7 @@ function drawResult(res,ns){
 $('#btnRun').onclick=runProgram;
 $('#btnStop').onclick=$('#btnStop2').onclick=()=>{stopFlag=true;stepNext();};
 $('#btnRun2').onclick=runProgram;
-$('#btnReset').onclick=()=>{stopFlag=true;stepNext();hideFail();sfx.click();setTimeout(()=>{if(mode==='arac'){resetVeh();updateChecklist();}else if(mode==='robo'){resetSim();SIM.serial=[];$('#serialOut').textContent='';TRK=null;updateChecklist();draw();}else mode==='maze'?resetRobot():resetTurtle();updateInfo();setStatus('info','Başa alındı. Hazır!');},running?120:0);};
+$('#btnReset').onclick=()=>{stopFlag=true;stepNext();hideFail();sfx.click();setTimeout(()=>{if(mode==='lab'){LS.race=null;labResetRound();renderLabCard();}else if(mode==='arac'){resetVeh();updateChecklist();}else if(mode==='robo'){resetSim();SIM.serial=[];$('#serialOut').textContent='';TRK=null;updateChecklist();draw();}else mode==='maze'?resetRobot():resetTurtle();updateInfo();setStatus('info','Başa alındı. Hazır!');},running?120:0);};
 $$('.speed-group button').forEach(b=>b.onclick=()=>{if(document.body.classList.contains('phone')&&b.classList.contains('on')){const nb=$(`.speed-group button[data-s="${(speed+1)%3}"]`);sfx.click();speed=+nb.dataset.s;$$('.speed-group button').forEach(x=>x.classList.toggle('on',x===nb));setStatus('info','Hız: '+['Yavaş','Normal','Hızlı'][speed]);return;}speed=+b.dataset.s;sfx.click();$$('.speed-group button').forEach(x=>x.classList.toggle('on',x===b));});
 
 /* ================= Modals ================= */
@@ -1900,9 +2192,9 @@ const winModal=new bootstrap.Modal('#winModal'),aboutModal=new bootstrap.Modal('
 let winCertPending=false;
 function showWin(a,title,text){
  $('#winStars').innerHTML=[0,1,2].map(i=>`<span class="${i<a.stars?'on':''}">★</span>`).join('');
- $('#winTitle').textContent=title;$('#winText').textContent=text;
+ $('#winTitle').textContent=title;$('#winText').innerHTML=text;
  $('#winPts').innerHTML=a.custom?'<i class="bi bi-pencil-square"></i> Tasarım labirenti':a.gain?`<i class="bi bi-coin"></i> +${a.gain} puan`:'Bu bölümün puanını daha önce aldın';
- const list=mode==='maze'?LEVELS:mode==='draw'?DRAWS:mode==='robo'?ROBO:ARAC;winCertPending=a.newCert;
+ const list=mode==='lab'?LABR:mode==='maze'?LEVELS:mode==='draw'?DRAWS:mode==='robo'?ROBO:ARAC;winCertPending=a.newCert;
  $('#winExtra').innerHTML=(a.daily?`<div class="win-daily"><i class="bi bi-fire"></i> Günün görevi tamam! <b>+${DAILY_BONUS} bonus</b> · ${a.daily.streak} gün üst üste</div>`:'')+((a.badges||[]).length?'<div class="win-badges">'+a.badges.map(b=>`<span class="wb" style="--bc:${b.c}"><i class="bi ${b.ic}"></i> ${escH(b.n)}</span>`).join('')+'</div>':'');
  $('#winNext').classList.toggle('d-none',a.custom||cur>=list.length-1||a.newCert||(mode==='robo'&&!(ROBO[cur+1]||{}).sol));$('#winCert').classList.toggle('d-none',!a.newCert);$('#winLab').classList.toggle('d-none',!(a.custom&&CUSTOM&&CUSTOM.test));
  setTimeout(()=>{winModal.show();confetti();},450);
@@ -2094,7 +2386,7 @@ $('#tStudents').addEventListener('click',e=>{
 /* ================= Screens ================= */
 function show(name){screen=name;document.body.classList.toggle('in-game',name==='game');['home','game','teacher'].forEach(n=>$('#screen-'+n).classList.toggle('d-none',n!==name));$('#btnBack').classList.toggle('d-none',name==='home');window.scrollTo({top:0});}
 function unlocked(kind,i){const st=S();if(teacher)return true;if(i===0||!st)return i===0;
- if(kind==='m')return (st.stars['m'+(i-1)]||0)>0;if(kind==='a')return (st.stars['a'+ARAC[i].id]||0)>0||(st.stars['a'+ARAC[i-1].id]||0)>0;if(kind==='r'){if(!ROBO[i].sol)return true;return (st.stars['r'+ROBO[i-1].id]||0)>0;}if(!DRAWS[i].prog)return true;return (st.stars['d'+DRAWS[i-1].id]||0)>0;}
+ if(kind==='m')return (st.stars['m'+(i-1)]||0)>0;if(kind==='l')return (st.stars['l'+LABR[i].id]||0)>0||(st.stars['l'+LABR[i-1].id]||0)>0;if(kind==='a')return (st.stars['a'+ARAC[i].id]||0)>0||(st.stars['a'+ARAC[i-1].id]||0)>0;if(kind==='r'){if(!ROBO[i].sol)return true;return (st.stars['r'+ROBO[i-1].id]||0)>0;}if(!DRAWS[i].prog)return true;return (st.stars['d'+DRAWS[i-1].id]||0)>0;}
 function svgPreview(prog){
  const s=simulate(prog);if(!s.length)return'';let a=1e9,b=1e9,c=-1e9,d=-1e9;s.forEach(q=>{a=Math.min(a,q.x0,q.x1);b=Math.min(b,q.y0,q.y1);c=Math.max(c,q.x0,q.x1);d=Math.max(d,q.y0,q.y1);});
  const p=14;return `<svg viewBox="${a-p} ${b-p} ${c-a+2*p} ${d-b+2*p}"><path d="${s.map(q=>`M${q.x0.toFixed(1)} ${q.y0.toFixed(1)}L${q.x1.toFixed(1)} ${q.y1.toFixed(1)}`).join('')}" stroke="var(--a3)" stroke-width="${Math.max(c-a,d-b)/40}" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -2115,6 +2407,7 @@ function renderHome(){
   <div class="draw-prev robo-prev">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5"></i>':`<div class="rp-board"><span>${r.sol?i+1:'∞'}</span></div><div class="rp-parts">${ic}</div>`}</div>
   <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${r.title}</div>${r.sol?`<div class="stars small">${starsHTML(st.stars['r'+r.id]||0)}</div>`:''}</div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept ${CC[r.concept]}">${r.concept}</span>${r.pts?`<span class="lvl-meta">${r.pts}p</span>`:''}</div></div></div>`;}).join('');
  $('#dersGrid').innerHTML=DERS.map((D,j)=>{const seen=st.ders&&st.ders[D.id];return `<div class="col-12 col-md-4"><div class="glass level-card ders-card" data-ders="${j}" style="--kc:${D.color}">${seen?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}<div class="d-flex align-items-center gap-3"><div class="ders-ic"><i class="bi ${D.icon}"></i></div><div><span class="kit-b">Ders ${j+1} · ${D.level}</span><div class="fw-bold mt-1">${escH(D.title)}</div><div class="small text-body-secondary">${seen?'İzlendi · tekrar izle':'Animasyonlu anlatım'}</div></div><i class="bi bi-play-circle-fill ms-auto fs-3" style="color:var(--kc)"></i></div></div></div>`;}).join('');
+ renderAlgoGrid(st);
  $('#aracGrid').innerHTML=ARAC.map((a,i)=>{const lk=!unlocked('a',i),done=(st.stars['a'+a.id]||0)>0,K=KITS[a.veh];
   return `<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-a="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
   <div class="draw-prev veh-prev" style="--kc:${K[3]}">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5;color:inherit"></i>':`<i class="bi ${K[2]}"></i><span class="kit-b">${K[0]}</span>`}</div>
@@ -2127,6 +2420,12 @@ function renderHome(){
 function lockedShake(c){c.classList.add('shake');sfx.err();setTimeout(()=>c.classList.remove('shake'),450);}
 $('#levelGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.i;if(!unlocked('m',i))return lockedShake(c);sfx.click();openGame('maze',i);});
 $('#dersGrid').addEventListener('click',e=>{const c=e.target.closest('[data-ders]');if(!c)return;sfx.click();if(!S()){openProfiles();return;}openDers(+c.dataset.ders);});
+function renderAlgoGrid(st){let last=0;
+ $('#algoGrid').innerHTML=LABR.map((L,i)=>{const lk=!unlocked('l',i),done=(st.stars['l'+L.id]||0)>0,A=ALGO[L.algo],hd=L.step!==last?(last=L.step,`<div class="col-12"><div class="algo-step"><span>${L.step<5?L.step:'★'}</span>${STEPS_L[L.step]}</div></div>`):'';
+  return hd+`<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-l="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
+  <div class="draw-prev algo-prev" style="--kc:${A.c}">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5;color:inherit"></i>':`<i class="bi ${A.ic}"></i><span class="kit-b">${A.n}</span>`}</div>
+  <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${L.title}</div><div class="stars small">${starsHTML(st.stars['l'+L.id]||0)}</div></div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept cc-alg">${L.race?'İzle ve tahmin et':L.rounds>1?L.rounds+' labirent':'Keşif'}</span><span class="lvl-meta">${L.pts}p</span></div></div></div>`;}).join('');}
+$('#algoGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.l;if(!unlocked('l',i))return lockedShake(c);sfx.click();openGame('lab',i);});
 $('#aracGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.a;if(!unlocked('a',i))return lockedShake(c);sfx.click();openGame('arac',i);});
 $('#roboGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.r;if(!unlocked('r',i))return lockedShake(c);sfx.click();openGame('robo',i);});
 $('#drawGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.d;if(!unlocked('d',i))return lockedShake(c);sfx.click();openGame('draw',i);});
@@ -2136,21 +2435,24 @@ function openGame(md,i,opts){
  if(!S()){openProfiles();return;}
  stopFlag=true;setRunning(false);mode=md;cur=i;show('game');VIEW={x:0,y:0,z:1};if(three)three.pan={x:0,z:0};
  $('#cpTabs [data-tab="devre"]').innerHTML=md==='arac'?'<i class="bi bi-wrench-adjustable"></i> Montaj':'<i class="bi bi-cpu"></i> Devre';$('.cp-title').innerHTML=md==='arac'?'<i class="bi bi-tools"></i> Atölye':'<i class="bi bi-code-square"></i> Kod';
+ arena.classList.toggle('lab',md==='lab');arena.classList.toggle('race',md==='lab'&&!!LABR[i].race);applyPanel();LDEMO=false;LS.race=null;LS.pred=null;
  arena.classList.toggle('robo',md==='robo');arena.classList.toggle('arac',md==='arac');arena.classList.toggle('arac-cont',md==='arac'&&/car|plane/.test(ARAC[i].veh));arena.classList.toggle('cizdraw',md==='arac'&&!!ARAC[i].world.draw);$('#ckBadge').classList.add('d-none');$('#serialBox').classList.add('d-none','auto');
  $('#codeView').classList.add('d-none');
  if(md==='robo'){loadCircuit((S().circuits||{})[progKey()]||[]);resetSim();SIM.serial=[];TRK=null;}
  loadProgram(S().progs[progKey()]);
  $('#btnHint').classList.toggle('d-none',md==='maze'&&i<0);hideFail();stepUsedKey=null;
- if(md==='maze'){const lv=i<0?CUSTOM:LEVELS[i];$('#gNum').innerHTML=i<0?'<i class="bi bi-pencil-square"></i>':i+1;$('#gNum').style.background=i<0?'linear-gradient(135deg,#0ea5e9,#6366f1)':'';$('#gTitle').textContent=lv.title;$('#gDesc').textContent=lv.desc;renderPalette(lv.blocks);ghost=[];loadMaze(lv);}
+ if(md==='lab'){const L=LABR[i],A=ALGO[L.algo];$('#gNum').innerHTML=`<i class="bi ${A.ic}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${A.c},#0f172a)`;$('#gTitle').textContent=L.title;$('#gDesc').textContent=L.desc;renderPalette(L.blocks);ghost=[];newLabMaze();
+  const st=S();st.seenAlgo=st.seenAlgo||{};if(!st.seenAlgo[L.algo]&&!L.race){st.seenAlgo[L.algo]=1;save();setTimeout(()=>openAlgo(L.algo),500);}}
+ else if(md==='maze'){const lv=i<0?CUSTOM:LEVELS[i];$('#gNum').innerHTML=i<0?'<i class="bi bi-pencil-square"></i>':i+1;$('#gNum').style.background=i<0?'linear-gradient(135deg,#0ea5e9,#6366f1)':'';$('#gTitle').textContent=lv.title;$('#gDesc').textContent=lv.desc;renderPalette(lv.blocks);ghost=[];loadMaze(lv);}
  else if(md==='arac'){const L=ARAC[i],K=KITS[L.veh];loadLine();setLineDraw(!!L.world.draw&&lineLen()<300);loadMontaj((S().circuits||{})[progKey()]);montajChanged.was=mjChecks().every(c=>c[1]);renderMontaj();setTab(MJS.kit?'kod':'devre');$('#gNum').innerHTML=`<i class="bi ${K[2]}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${K[3]},#0f172a)`;$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];resetVeh();}
  else if(md==='robo'){const L=ROBO[i];$('#gNum').innerHTML='<i class="bi bi-cpu-fill"></i>';$('#gNum').style.background='linear-gradient(135deg,#0d9488,#0284c7)';$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];renderDevre();renderEnv();setTab(PARTSL.length?'kod':'devre');}
  else{const d=DRAWS[i];$('#gNum').innerHTML='<i class="bi bi-brush-fill"></i>';$('#gNum').style.background='linear-gradient(135deg,var(--a3),#f97316)';$('#gTitle').textContent=d.title;$('#gDesc').textContent=d.desc;renderPalette(DRAW_BLOCKS);M=null;ghost=d.prog?simulate(d.prog):[];ghostOn=true;resetTurtle();}
- if(md!=='robo')renderEnv();updateInfo();setStatus('info',md==='maze'?'Kod panelinden blok ekle, sonra <b>Çalıştır</b>’a bas!':md==='draw'?'Kaplumbağaya komut ver. Gri kesikli çizgi hedef şekil.':md==='arac'?`Önce <b>Atölye</b>’de ${escH(KITS[ARAC[i].veh][0])}’i araca tak ve parçaları bağla, sonra <b>Kod</b> sekmesinde programla. Sonucu bu <b>Test Alanı</b>’nda izle.`:'Önce <b>Devre</b> sekmesinden parçaları karta bağla, sonra <b>Kod</b> sekmesinde programla.');
+ if(md!=='robo')renderEnv();updateInfo();renderLabCard();setStatus('info',md==='lab'?(LABR[i].race?'Önce alttan tahminini seç, sonra <b>Çalıştır</b>’a bas!':'Labirent her turda değişir: sensörlere bakan bir algoritma yaz. <b>Algoritma</b> düğmesinde anlatım var.'):md==='maze'?'Kod panelinden blok ekle, sonra <b>Çalıştır</b>’a bas!':md==='draw'?'Kaplumbağaya komut ver. Gri kesikli çizgi hedef şekil.':md==='arac'?`Önce <b>Atölye</b>’de ${escH(KITS[ARAC[i].veh][0])}’i araca tak ve parçaları bağla, sonra <b>Kod</b> sekmesinde programla. Sonucu bu <b>Test Alanı</b>’nda izle.`:'Önce <b>Devre</b> sekmesinden parçaları karta bağla, sonra <b>Kod</b> sekmesinde programla.');
  $('#hudTitle').classList.toggle('open',(md==='robo'||md==='arac')&&innerWidth>=900);renderTelem();sizeCanvas();
  if(three){Object.assign(three.orbit,CAMS[camI]);three.zoom=1;rebuild3d();}
  requestAnimationFrame(()=>{sizeCanvas();draw();});
 }
-function goHome(){DEMO=null;hideFail();arena.classList.remove('ders');stopFlag=true;setRunning(false);show('home');arena.classList.remove('robo','arac','arac-cont','cizdraw');renderHome();refreshWho();setTimeout(buzzAudio,50);}
+function goHome(){DEMO=null;hideFail();arena.classList.remove('ders');stopFlag=true;setRunning(false);show('home');arena.classList.remove('robo','arac','arac-cont','cizdraw','lab','race');applyPanel();LDEMO=false;renderLabCard();renderHome();refreshWho();setTimeout(buzzAudio,50);}
 $('#btnBack').onclick=()=>{sfx.click();goHome();};
 $('#brand').onclick=goHome;
 
@@ -2194,6 +2496,7 @@ function taskPool(){const o=[];
  LEVELS.forEach((l,i)=>o.push({md:'maze',k:'m',i,key:'m'+i,title:l.title,cat:'Robot Görevleri',ic:'bi-robot'}));
  DRAWS.forEach((d,i)=>{if(d.prog)o.push({md:'draw',k:'d',i,key:'d'+d.id,title:d.title,cat:'Kaplumbağa ile Çizim',ic:'bi-brush-fill'});});
  ROBO.forEach((r,i)=>{if(r.sol)o.push({md:'robo',k:'r',i,key:'r'+r.id,title:r.title,cat:'Robotik Atölyesi',ic:'bi-cpu-fill'});});
+ LABR.forEach((l,i)=>o.push({md:'lab',k:'l',i,key:'l'+l.id,title:l.title,cat:'Labirent Çözen Robot',ic:ALGO[l.algo].ic}));
  ARAC.forEach((a,i)=>o.push({md:'arac',k:'a',i,key:'a'+a.id,title:a.title,cat:'Araç Kitleri · '+KITS[a.veh][1],ic:KITS[a.veh][2]}));
  return o;}
 function dailyTask(){const st=S();if(!st||teacher)return null;const dk=dayKey();st.daily=st.daily||{last:null,streak:0,best:0,pick:null};
@@ -2235,6 +2538,8 @@ const BADGES=[
  {id:'siha',ic:'bi-shield-fill-check',c:'#b91c1c',n:'SİHA Komutanı',d:'Tüm SİHA / İHA görevlerini bitir',ok:st=>doneIn(st,vehKeys('siha'))},
  {id:'seri3',ic:'bi-fire',c:'#f97316',n:'Ateşli Seri',d:'Günün görevini 3 gün üst üste yap',ok:st=>((st.daily||{}).best||0)>=3},
  {id:'seri7',ic:'bi-trophy-fill',c:'#eab308',n:'Haftanın Yıldızı',d:'Günün görevini 7 gün üst üste yap',ok:st=>((st.daily||{}).best||0)>=7},
+ {id:'algoritma',ic:'bi-diagram-3-fill',c:'#0d9488',n:'Algoritma Ustası',d:'Labirent Çözen Robot görevlerinin hepsini bitir',ok:st=>doneIn(st,LABR.map(l=>'l'+l.id))},
+ {id:'micromouse',ic:'bi-speedometer2',c:'#0891b2',n:'Micromouse',d:'Keşif ve Hız Turu görevini bitir',ok:st=>(st.stars.lhiztur||0)>0},
  {id:'tasarimci',ic:'bi-pencil-square',c:'#0ea5e9',n:'Tasarımcı',d:'Kendi labirentini tasarla ve paylaş',ok:st=>(st.labs||[]).length>0},
  {id:'cozucu',ic:'bi-people-fill',c:'#2563eb',n:'Takım Oyuncusu',d:'Bir arkadaşının labirentini çöz',ok:st=>((st.flags||{}).friend||0)>0},
  {id:'puan',ic:'bi-coin',c:'#ca8a04',n:'Puan Avcısı',d:'1500 puana ulaş',ok:st=>st.points>=1500}];
@@ -2312,7 +2617,7 @@ function customWin(c){const st=S();let extra='';
  if(stepUsedKey===progKey()){st.flags=st.flags||{};st.flags.step=1;}
  save();const nb=checkBadges(true);tween(500,e=>R.win=Math.sin(e*Math.PI)).then(()=>R.win=0);sfx.win();
  setStatus('ok',`Labirenti ${c} blokla çözdün!`);
- showWin({stars:3,gain:0,custom:true,badges:nb},CUSTOM.test?'Labirentin çözülebilir!':'Labirenti çözdün!',CUSTOM.test?`Kendi labirentini ${c} blokla çözdün. Şimdi kodunu arkadaşlarına gönder, onlar da denesin!`:`“${CUSTOM.title}” labirentini ${c} blokla çözdün. Sen de bir labirent tasarlayıp arkadaşına meydan oku!`);}
+ showWin({stars:3,gain:0,custom:true,badges:nb},CUSTOM.test?'Labirentin çözülebilir!':'Labirenti çözdün!',CUSTOM.test?`Kendi labirentini ${c} blokla çözdün. Şimdi kodunu arkadaşlarına gönder, onlar da denesin!`:`“${escH(CUSTOM.title)}” labirentini ${c} blokla çözdün. Sen de bir labirent tasarlayıp arkadaşına meydan oku!`);}
 function openLabFromHash(){const m=location.hash.match(/lab=([A-Za-z0-9_\-]+)/);if(!m)return false;let d;try{d=labDecode(m[1]);}catch(_){history.replaceState(null,'',location.pathname+location.search);return false;}
  if(!S()){pendingLab=d;return true;}history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>{toast('<span class="tb-ic" style="background:#0ea5e9"><i class="bi bi-people-fill"></i></span><span><small>Arkadaşından labirent</small><b>'+escH(d.name)+'</b></span>');playLab(d,false);},400);return true;}
 let pendingLab=null;

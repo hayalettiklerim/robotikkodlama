@@ -65,6 +65,8 @@
   <div class="section-title"><i class="bi bi-robot" style="background:var(--a1)"></i><div><h4 class="m-0">Robot Görevleri</h4><div class="small text-body-secondary">Robotu bayrağa ulaştır, yıldızları topla</div></div></div>
   <div id="loadErr" class="alert alert-danger fw-bold" style="display:none"></div>
   <div class="row g-3" id="levelGrid"><div class="col-12 text-body-secondary">Bölümler yükleniyor…</div></div>
+  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div><button class="btn-soft ms-auto" id="btnAlgoLib"><i class="bi bi-book-half"></i> <span class="d-none d-sm-inline">Algoritma Kartları</span></button></div>
+  <div class="row g-3 mb-2" id="algoGrid"></div>
   <div class="section-title"><i class="bi bi-pencil-square" style="background:#0ea5e9"></i><div><h4 class="m-0">Kendi Labirentini Tasarla</h4><div class="small text-body-secondary">Labirent yap, kodunu arkadaşına gönder; arkadaşının labirentini sen çöz</div></div></div>
   <div class="glass lab-home mb-2">
    <div class="d-flex flex-wrap gap-2">
@@ -104,6 +106,8 @@
     <div class="seg" id="viewSeg"><button data-v="2" class="on">2B</button><button data-v="3">3B</button></div>
     <button class="hud-btn d-none" id="btnCam" title="Kamera açısı"><i class="bi bi-camera-reels-fill"></i><span class="lbl">Kamera</span></button>
     <button class="hud-btn" id="btnCenter" title="Sahneyi ortala ve yakınlaştırmayı sıfırla"><i class="bi bi-bullseye"></i><span class="lbl">Ortala</span></button>
+    <button class="hud-btn lab-tool" id="btnAlgo" title="Algoritmanın anlatımı"><i class="bi bi-book-half"></i><span class="lbl">Algoritma</span></button>
+    <button class="hud-btn lab-tool" id="btnLabNewMaze" title="Yeni labirent oluştur"><i class="bi bi-shuffle"></i><span class="lbl">Yeni</span></button>
     <button class="hud-btn line-tool" id="btnLineDraw" title="Çizgi çiz"><i class="bi bi-pencil-fill"></i><span class="lbl">Çiz</span></button>
     <button class="hud-btn line-tool" id="btnLineClear" title="Çizgiyi sil"><i class="bi bi-eraser-fill"></i><span class="lbl">Sil</span></button>
     <button class="hud-btn" id="btnSerial" title="Seri ekran"><i class="bi bi-terminal"></i><span class="lbl">Seri ekran</span></button>
@@ -118,6 +122,7 @@
    <div class="serial-box d-none auto" id="serialBox"><div class="sb-head"><i class="bi bi-terminal"></i> Seri ekran <button id="serialClose" aria-label="Kapat"><i class="bi bi-x-lg"></i></button></div><pre id="serialOut"></pre></div>
    <div class="env-card d-none" id="envCard"></div>
    <div class="env-card telem d-none" id="telemCard"></div>
+   <div class="env-card telem lab-card d-none" id="labCard"></div>
    <div class="status" id="status"><i class="bi bi-info-circle-fill"></i><span>Hazır!</span></div>
   </div>
 
@@ -270,6 +275,13 @@
   <button class="btn-run d-none" id="winCert"><i class="bi bi-award-fill"></i> Sertifikanı al</button>
  </div>
 </div></div></div></div>
+
+<!-- Algoritma kartı -->
+<div class="modal fade" id="algoModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-book-half"></i> Algoritma Kartları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2"><div class="algo-nav" id="algoNav"></div><div id="algoBody"></div></div>
+ <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" data-bs-dismiss="modal">Kapat</button><button class="btn-run" id="algoDemo"><i class="bi bi-play-circle-fill"></i> Animasyonla izle</button></div>
+</div></div></div>
 
 <!-- Labirent tasarla -->
 <div class="modal fade" id="labModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">

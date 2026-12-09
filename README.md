@@ -13,6 +13,13 @@ Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Öğrenciler blo
   - **Uzman Kit – Drone**: kalk, in, yüksel, alçal, ileri uç, dön; yükseklik, engel, hedef alan ve batarya sensörü sıcaklık sensörü ve su pompası → Kalkış ve iniş, Halka parkuru, Engel sensörlü drone, **Orman Yangını** (sıcaklıkla yangının üstünü bul, su bırak, in)
   - **Uzman+ Kit – SİHA / İHA**: GPS ile noktaya git, kamera ile fotoğraf, batarya ve üsse uzaklık sensörü termal kamera → Keşif görevi, Devriye ve batarya yönetimi, **Arama-Kurtarma** (kayıp kişi her denemede başka noktada; termal kamerayla bul, konum bildir)
   - “Kodu gör”: araba ve uçakta Arduino (C++), drone ve SİHA’da Python kodu
+- **Labirent Çözen Robot** (yeni bölüm, 11 görev): Gerçek robotların algoritmalarını aşama aşama öğretir. Labirentler her turda rastgele üretilir; ezber kod işe yaramaz, algoritma 2–3 farklı labirentte de çalışmalıdır.
+  - 1. Basamak: Şaşkın Fare (rastgele yürüyüş)
+  - 2. Basamak: Sağ El Kuralı, Sol El Kuralı (sağ el ile adım karşılaştırması), Ada Tuzağı (duvar takibinin sonsuz döngüye girdiğini keşfetme), Yol Kısaltma (L/S/R/B kararları ve LBR→B gibi kurallarla hız turu)
+  - 3. Basamak: İşaret Bırakan Robot (Trémaux fikri, “İşaret bırak” + “En az işaretli yöne dön”), Hafızalı Kaşif (çıkmazlardaki yıldızları toplama)
+  - 4. Basamak: Sayılarla Hedefe (taşkın doldurma, karelerde hedefe uzaklık), Bilinmeyen Labirent (Micromouse gibi; soluk duvarlar bilinmiyor, “Duvarları ölç” ile öğrenilir), Keşif ve Hız Turu
+  - Bonus: Algoritma Yarışı (5 robot aynı labirentte; önce tahmin et, sonra izle)
+  - Her algoritmanın **Algoritma Kartı** (hikâye, kurallar, bloklarla hali, güçlü/zayıf yanı, yarışmalarda kullanımı) ve **Animasyonla izle** gösterimi vardır. Sahne 2B/3B; kod paneli sahnenin içinde taşınır, büyütülür/küçültülür, saydamlığı ayarlanır.
 - **Adım adım çalıştırma**: ⏭ düğmesiyle program her basışta bir blok ilerler; sıradaki blok sarı yanar, “Eğer” bloklarında koşulun DOĞRU mu YANLIŞ mı olduğu yazılır. Araç simülasyonu adım beklerken durur. ▶ ile kalan program normal hızda devam eder.
 - **Hata ipucu balonu**: Program başarısız olunca ne olduğunu ve neye bakılacağını anlatan ücretsiz bir balon çıkar (ör. “Robot bayrağa 2 kare uzakta kaldı”, “Sensöre bakan Eğer bloğunu Sürekli tekrarla içine koy”). Balondan tek dokunuşla adım adım izlemeye geçilir.
 - **Kendi Labirentini Tasarla**: Öğrenci duvar, yol, robot, bayrak ve yıldız yerleştirerek labirent yapar; robotun yönünü ve kullanılacak blokları seçer. Uygulama labirentin çözülebilir olduğunu kontrol eder. “Kaydet ve paylaş” bir bağlantı ve kod verir; arkadaş bağlantıyı açınca ya da kodu “Arkadaşımın kodunu gir”e yapıştırınca labirenti oynar. Tasarım labirentleri puan vermez, rozet kazandırır.
