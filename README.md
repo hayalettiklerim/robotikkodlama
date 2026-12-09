@@ -6,7 +6,13 @@ Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Öğrenciler blo
 
 - **10 robot görevi**: sıralama → döngü → iç içe döngü → koşul → algoritma (sol el kuralı)
 - **7 kaplumbağa çizimi**: kare, üçgen, altıgen, merdiven, yıldız, kare çiçek, serbest çizim
-- **Robotik Atölyesi (Arduino / Tinkercad benzeri)**: BlokKart UNO kartına LED (6 renk), fan, buzzer, anahtar, buton, ışık / sıcaklık / mesafe sensörü bağlanır. Kablo, parçanın ucundaki noktadan karttaki pine sürüklenerek ya da listeden pin seçilerek bağlanır. Arduino blokları (Pini ayarla, Güç ayarla/PWM, Ses çal, Bekle, Eğer, Sürekli tekrarla, Seri ekrana yaz) ve gerçek Arduino C++ kodu görünümü. 8 aşamalı görev: İlk LED → Blink → Trafik lambası → Anahtarlı lamba → Butonlu fan → Gece lambası → Akıllı vantilatör → Park sensörü, ve Serbest Devre.
+- **Robotik Atölyesi (Arduino / Tinkercad benzeri)**: BlokKart UNO kartına LED (6 renk), fan, buzzer, anahtar, buton, ışık / sıcaklık / mesafe sensörü bağlanır. Kablo, parçanın ucundaki noktadan karttaki pine sürüklenerek ya da listeden pin seçilerek bağlanır. 2B ve 3B görünüm. Arduino blokları (Pini ayarla, Güç ayarla/PWM, Ses çal, Bekle, Eğer, Sürekli tekrarla, Seri ekrana yaz) ve gerçek Arduino C++ kodu görünümü. 8 aşamalı görev: İlk LED → Blink → Trafik lambası → Anahtarlı lamba → Butonlu fan → Gece lambası → Akıllı vantilatör → Park sensörü, ve Serbest Devre.
+- **Araç Kitleri**: Kitler aşama aşama araçlara takılır, sensörlerle programlanır (2B ve 3B):
+  - **Basit Kit – Araba**: tekerlek motorları (ileri, geri, sağ, sol), mesafe ve çizgi sensörleri → İlk sürüş, Viraj, **Engelden kaçan araba**, **Çizgi izleyen araba**
+  - **Orta Kit – Model uçak**: motor gücü, yükseklik ve yön dümeni, irtifa ve hız sensörü → Kalkış, Güvenli iniş, Otomatik pilot
+  - **Uzman Kit – Drone**: kalk, in, yüksel, alçal, ileri uç, dön; yükseklik, engel, hedef alan ve batarya sensörü → Kalkış ve iniş, Halka parkuru, Engel sensörlü drone
+  - **Uzman+ Kit – SİHA / İHA**: GPS ile noktaya git, kamera ile fotoğraf, batarya ve üsse uzaklık sensörü → Keşif görevi, Devriye ve batarya yönetimi
+  - “Kodu gör”: araba ve uçakta Arduino (C++), drone ve SİHA’da Python kodu
 - **Sahne içinde kod paneli**: Panel sağa, sola ya da alta taşınabilir (dikey telefonda otomatik alta geçer). Saydamlığı ayarlanabilir, kenarındaki tutamaçtan büyütülüp küçültülebilir, gizlenebilir. Bloklar − / + ile büyütülüp küçültülür.
 - **Sahneyi kaydırma ve yakınlaştırma**: 2B sahnede parmakla/fareyle sürükleyerek kaydır, iki parmakla ya da tekerlekle yakınlaştır, “Ortala” ile sıfırla. 3B'de tek parmak döndürür, iki parmak yakınlaştırır ve kaydırır.
 - **10 karakter**: Robot, Araba, Kız, Erkek, Top, Robot Kedi, Köpek, Penguen, UFO, Kaplumbağa

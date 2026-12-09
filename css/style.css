@@ -256,7 +256,7 @@ body.in-game{overflow:hidden;height:100vh;height:100dvh}
 .code-panel.tab-devre .devre-pane{display:block}
 .code-panel.tab-devre .palette,.code-panel.tab-devre .cp-target,.code-panel.tab-devre .cp-scroll{display:none!important}
 .arena:not(.robo) .devre-pane{display:none!important}
-.arena.robo #viewSeg,.arena.robo #btnChar,.arena.robo #btnCam,.arena.robo .cp-foot .speed-group{display:none!important}
+.arena.robo #btnChar,.arena.arac #btnChar,.arena.robo .cp-foot .speed-group,.arena.arac-cont .cp-foot .speed-group{display:none!important}
 .arena:not(.robo) #btnSerial{display:none}
 .led-colors{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:8px}
 .lc{width:26px;height:26px;border-radius:50%;border:3px solid rgba(127,127,127,.25)}
@@ -294,3 +294,8 @@ body.in-game{overflow:hidden;height:100vh;height:100dvh}
 .rp-parts{display:flex;gap:8px;font-size:1.25rem}
 @media (max-width:575.98px){.env-sl input{width:80px}.env-sl b{min-width:44px}.serial-box{min-width:150px}}
 @media (max-width:575.98px){.hud-bottom .status{font-size:.82rem;padding:6px 10px}.hud-bottom .chip-info{padding:4px 9px;font-size:.78rem}.arena.robo .hud-bottom .concept{display:none}}
+.veh-prev{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(135deg,color-mix(in srgb,var(--kc) 22%,transparent),transparent)}
+.veh-prev>.bi{font-size:2.6rem;color:var(--kc)}
+.kit-b{background:var(--kc);color:#fff;border-radius:99px;padding:2px 10px;font-weight:900;font-size:.72rem}
+.telem .tl{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;background:var(--bs-tertiary-bg);border-radius:9px;padding:4px 8px;white-space:nowrap}
+.telem .tl b{font-weight:900}
