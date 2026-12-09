@@ -65,8 +65,6 @@
   <div class="section-title"><i class="bi bi-robot" style="background:var(--a1)"></i><div><h4 class="m-0">Robot Görevleri</h4><div class="small text-body-secondary">Robotu bayrağa ulaştır, yıldızları topla</div></div></div>
   <div id="loadErr" class="alert alert-danger fw-bold" style="display:none"></div>
   <div class="row g-3" id="levelGrid"><div class="col-12 text-body-secondary">Bölümler yükleniyor…</div></div>
-  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div><button class="btn-soft ms-auto" id="btnAlgoLib"><i class="bi bi-book-half"></i> <span class="d-none d-sm-inline">Algoritma Kartları</span></button></div>
-  <div class="row g-3 mb-2" id="algoGrid"></div>
   <div class="section-title"><i class="bi bi-pencil-square" style="background:#0ea5e9"></i><div><h4 class="m-0">Kendi Labirentini Tasarla</h4><div class="small text-body-secondary">Labirent yap, kodunu arkadaşına gönder; arkadaşının labirentini sen çöz</div></div></div>
   <div class="glass lab-home mb-2">
    <div class="d-flex flex-wrap gap-2">
@@ -83,6 +81,9 @@
   <div class="small fw-bold text-body-secondary mb-2"><i class="bi bi-mortarboard-fill"></i> Önce dersleri izle, sonra görevleri dene</div>
   <div class="row g-3 mb-3" id="dersGrid"></div>
   <div class="row g-3" id="aracGrid"></div>
+  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div><button class="btn-soft ms-auto" id="btnAlgoLib"><i class="bi bi-book-half"></i> <span class="d-none d-sm-inline">Algoritma Kartları</span></button></div>
+  <div class="les-row-wrap glass mb-3"><div class="small fw-bold mb-2"><i class="bi bi-mortarboard-fill" style="color:#0d9488"></i> Önce adım adım dersleri izle: kod blok blok yazılır, her bloğun nedeni anlatılır</div><div class="les-row" id="lesRow"></div></div>
+  <div class="row g-3 mb-2" id="algoGrid"></div>
   <div class="section-title" id="badgeSec"><i class="bi bi-award-fill" style="background:#d97706"></i><div><h4 class="m-0">Rozetlerim</h4><div class="small text-body-secondary">Görevleri farklı yollarla tamamla, rozetleri topla</div></div></div>
   <div class="badge-grid" id="badgeGrid"></div>
   <div class="text-center mt-5"><button class="btn btn-link fw-bold text-body-secondary" id="btnTeacherLink"><i class="bi bi-mortarboard"></i> Öğretmen girişi</button></div>
@@ -122,6 +123,7 @@
    <div class="serial-box d-none auto" id="serialBox"><div class="sb-head"><i class="bi bi-terminal"></i> Seri ekran <button id="serialClose" aria-label="Kapat"><i class="bi bi-x-lg"></i></button></div><pre id="serialOut"></pre></div>
    <div class="env-card d-none" id="envCard"></div>
    <div class="env-card telem d-none" id="telemCard"></div>
+   <div class="les-card d-none" id="lesCard" aria-live="polite"></div>
    <div class="env-card telem lab-card d-none" id="labCard"></div>
    <div class="status" id="status"><i class="bi bi-info-circle-fill"></i><span>Hazır!</span></div>
   </div>
@@ -280,7 +282,19 @@
 <div class="modal fade" id="algoModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
  <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-book-half"></i> Algoritma Kartları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
  <div class="modal-body pt-2"><div class="algo-nav" id="algoNav"></div><div id="algoBody"></div></div>
- <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" data-bs-dismiss="modal">Kapat</button><button class="btn-run" id="algoDemo"><i class="bi bi-play-circle-fill"></i> Animasyonla izle</button></div>
+ <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" data-bs-dismiss="modal">Kapat</button><button class="btn-soft" id="algoDemo"><i class="bi bi-play-circle"></i> Hızlı izle</button><button class="btn-run" id="algoLesson"><i class="bi bi-mortarboard-fill"></i> Adım adım ders</button></div>
+</div></div></div>
+
+<!-- Karar zamanı -->
+<div class="modal fade" id="chooseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-signpost-split-fill" style="color:#0d9488"></i> Karar zamanı: <span id="chTitle"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2">
+  <div class="ch-sit"><div class="small fw-bold text-uppercase opacity-75 mb-1">Durum</div><ul id="chSit"></ul></div>
+  <div class="small fw-bold text-uppercase opacity-75 mt-3 mb-2">Hangi algoritmayı kullanırsın?</div>
+  <div class="ch-opts" id="chOpts"></div>
+  <div class="mt-2" id="chFb"></div>
+ </div>
+ <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" id="chLearn"><i class="bi bi-book-half"></i> Algoritma kartları</button><button class="btn-run" id="chGo" disabled><i class="bi bi-play-fill"></i> Başla</button></div>
 </div></div></div>
 
 <!-- Labirent tasarla -->

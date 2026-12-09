@@ -429,9 +429,27 @@ const LABR=[
   desc:'Micromouse yarışı gibi: robot önce keşif turunda labirenti öğrenir, sonra başa dönüp aynı programla hız turunu koşar. Hız turunda robot öğrendiği duvarları hatırlar ve en kısa yola yaklaşır.',
   hints:['Bilinmeyen Labirent görevindeki program burada iki kez çalışır. İkinci turda robot öğrendiği duvarları hatırlar.','Hedefe kadar tekrarla { Duvarları ölç, sayıları güncelle; En küçük sayılı yöne dön; İleri git }'],
   sol:[{t:'while',body:[{t:'lmap'},{t:'lflood'},{t:'move'}]}]},
- {id:'yaris',algo:'yaris',step:5,title:'Algoritma Yarışı',concept:'Algoritma',pts:80,size:[7,5],kind:'loops',rounds:1,race:true,blocks:[],best:0,
+ {id:'karar1',algo:'isaret',step:5,title:'Ortadaki Hazine',concept:'Algoritma',pts:170,size:[7,5],kind:'island',rounds:2,know:'seen',blocks:[...LBLOCK,'lmark','lmin','lmap','lflood'],best:4,
+  choose:{sit:[['bi-bullseye','Hazine (hedef) labirentin tam ortasında, etrafı bir koridorla çevrili: bir <b>ada</b>.'],['bi-memory','Robotun hafızası var: işaret bırakabilir ve sayı tutabilir.'],['bi-eye-slash','Robot duvarları önceden bilmiyor.']],opts:['sagel','isaret','flood'],good:['isaret','flood'],
+   fb:{sagel:'Duvar takibi adanın çevresinde döner durur; hedef adanın içinde olduğu için ulaşamaz.',isaret:'İşaretler sayesinde robot gezdiği yerlere boşuna girmez ve adanın içine de uğrar.',flood:'Taşkın doldurma duvarları öğrene öğrene hedefe yönelir, adaya takılmaz. Her karede <b>Duvarları ölç</b> bloğunu unutma!'}},
+  desc:'Hazine bir adanın içinde! Durumu oku, en uygun algoritmayı seç ve 2 farklı labirentte çöz.',
+  hints:['Adalı labirentte duvar takibi sonsuz döngüye girer. Hafızalı bir algoritma gerekir.','Hedefe kadar tekrarla { İşaret bırak; En az işaretli yöne dön; İleri git } ya da { Duvarları ölç; En küçük sayılı yöne dön; İleri git }'],
+  sol:[{t:'while',body:[{t:'lmark'},{t:'lmin'},{t:'move'}]}]},
+ {id:'karar2',algo:'flood',step:5,title:'Pil Az!',concept:'Algoritma',pts:180,size:[6,5],kind:'loops',rounds:2,know:'full',battery:true,blocks:[...LBLOCK,'lmark','lmin','lmap','lflood'],best:3,
+  choose:{sit:[['bi-battery-low','Robotun pili sadece <b>en kısa yola</b> yetecek kadar: bir adım fazlası bile olmaz!'],['bi-camera-video','Tavandaki kamera haritanın tamamını biliyor; sayılar karelerde yazıyor.'],['bi-signpost-2','Labirentte birden fazla yol (döngüler) var.']],opts:['sagel','isaret','flood'],good:['flood'],
+   fb:{sagel:'Duvar takibi çoğu zaman uzun yoldan gider; pil yetmez.',isaret:'İşaretçi her yeri gezmeye çalışır; en kısa yolu garanti etmez, pil biter.',flood:'Harita bilindiği için taşkın doldurmanın sayıları her zaman en kısa yolu gösterir.'}},
+  desc:'Pil yalnızca en kısa yola yetiyor. Hangi algoritma en kısa yolu garanti eder? Seç ve 2 labirentte dene.',
+  hints:['En kısa yolu garanti eden algoritma, hedefe uzaklıkları sayılarla gösteren algoritmadır.','Hedefe kadar tekrarla { En küçük sayılı yöne dön; İleri git }'],
+  sol:[{t:'while',body:[{t:'lflood'},{t:'move'}]}]},
+ {id:'karar3',algo:'sagel',step:5,title:'Hafızasız Robot',concept:'Algoritma',pts:160,size:[6,4],kind:'perfect',rounds:3,blocks:LBLOCK,best:10,
+  choose:{sit:[['bi-cpu','Bu ucuz robotun <b>hafızası yok</b>: işaret bırakamaz, sayı tutamaz.'],['bi-diagram-2','Labirentin bütün duvarları birbirine bağlı (ada yok).'],['bi-broadcast','Sadece sağ, ön ve sol duvar sensörleri var.']],opts:['rastgele','sagel','isaret','flood'],good:['sagel'],
+   fb:{rastgele:'Hafıza istemez ama şansa bağlıdır ve çok uzun sürebilir. Daha akıllı bir yol var!',sagel:'Hafıza istemez, 3 sensör yeter ve ada olmadığı için hedefi kesin bulur.',isaret:'İşaret bırakmak hafıza ister; bu robot yapamaz.',flood:'Sayıları tutmak hafıza ister; bu robot yapamaz.'}},
+  desc:'Hafızası olmayan ucuz bir robotla 3 labirenti çözmelisin. Hangi algoritma bu robota uygun?',
+  hints:['Hafıza gerektirmeyen ve adası olmayan labirentte kesin çalışan algoritmayı düşün.','Sağ el kuralı: Hedefe kadar tekrarla { Eğer sağım açıksa… }'],
+  sol:RHsol},
+ {id:'yaris',algo:'yaris',step:6,title:'Algoritma Yarışı',concept:'Algoritma',pts:80,size:[7,5],kind:'loops',rounds:1,race:true,blocks:[],best:0,
   desc:'Beş algoritma aynı labirentte yarışıyor. Önce tahminini seç, sonra Çalıştır’a bas!',hints:['Haritayı önceden bilen robotun avantajı nedir?','Taşkın doldurma ve BFS en kısa yolu bulmaya çalışır; rastgele yürüyüş şansa bağlıdır.']}];
-const STEPS_L=['','1. Basamak · Isınma','2. Basamak · Duvar takibi','3. Basamak · Hafızalı robot','4. Basamak · Şampiyon algoritması','Bonus · İzle ve karşılaştır'];
+const STEPS_L=['','1. Basamak · Isınma','2. Basamak · Duvar takibi','3. Basamak · Hafızalı robot','4. Basamak · Şampiyon algoritması','5. Basamak · Karar zamanı: algoritmanı sen seç','Bonus · İzle ve karşılaştır'];
 const RACERS=[{k:'rnd',n:'Şaşkın Fare',c:'#64748b'},{k:'rh',n:'Sağ El',c:'#2563eb'},{k:'mk',n:'İşaretçi',c:'#d97706'},{k:'fl',n:'Taşkın Doldurma',c:'#0d9488'},{k:'bfs',n:'Haritayı bilen (BFS)',c:'#db2777'}];
 
 const DONE_KEYS=[...LEVELS.map((_,i)=>'m'+i),...DRAWS.filter(d=>d.prog).map(d=>'d'+d.id),...ROBO.filter(r=>r.sol).map(r=>'r'+r.id),...ARAC.map(a=>'a'+a.id),...LABR.map(l=>'l'+l.id)];
@@ -544,7 +562,7 @@ let saveT;
 function changed(){
  const ns=parse(root);updateInfo(ns);
  if(!$('#codeView').classList.contains('d-none'))renderCode(ns);
- const st=S(),k=progKey();clearTimeout(saveT);if(!DEMO&&!LDEMO)saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
+ const st=S(),k=progKey();clearTimeout(saveT);if(!DEMO&&!LDEMO&&!LES)saveT=setTimeout(()=>{if(st){st.progs[k]=toSpec(ns);save();}},300);
  $$('.blk.error',ws).forEach(b=>b.classList.remove('error'));
 }
 function renderPalette(types){
@@ -942,12 +960,14 @@ function genLab(cw,ch,kind,nStars){
 /* --- çalışma durumu --- */
 let LS={marks:new Map(),known:new Set(),dist:null,steps:0,seen:new Set(),round:0,fast:false,ver:0,runs:[],cmp:[],phase:'',dec:'',short:'',reduce:[],race:null,pred:null,lim:0},LDEMO=false;
 const LL=()=>LABR[cur];
-const labUsesFlood=()=>mode==='lab'&&LL().algo==='flood';
-const labKnowAll=()=>LL().know!=='seen';
-function labDist(){const L=LL();if(L.algo!=='flood')return null;LS.dist=floodD(M.grid,M.goal,labKnowAll()?null:LS.known);return LS.dist;}
+let LES=null;const LC=()=>LES?{...LL(),...LES.cfg}:LL();
+const labKnowAll=()=>LC().know!=='seen';
+function labDist(){const L=LC();if(L.algo!=='flood')return null;LS.dist=floodD(M.grid,M.goal,labKnowAll()?null:LS.known);return LS.dist;}
 function labBorderKnown(){for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++)if(x===0||y===0||x===M.cols-1||y===M.rows-1)LS.known.add(x+','+y);}
-function labResetRound(keepKnown){LS.marks=new Map();if(!keepKnown){LS.known=new Set();labBorderKnown();}LS.steps=0;LS.seen=new Set();LS.lim=M.rows*M.cols*(LL().algo==='rastgele'?12:6);resetRobot();labDist();LS.ver++;}
-function newLabMaze(){const L=LL(),m=genLab(L.size[0],L.size[1],L.kind,L.stars||0);LS.dist=null;LS.marks=new Map();LS.known=new Set();LS.race=null;loadMaze({map:m.map,dir:m.dir});LS.race=null;labResetRound();if(use3())rebuild3d();draw();renderLabCard();}
+function labResetRound(keepKnown){LS.marks=new Map();if(!keepKnown){LS.known=new Set();labBorderKnown();}LS.steps=0;LS.seen=new Set();LS.lim=LC().battery?((shortestPath(M.grid,M.start,M.goal)||[]).length-1):M.rows*M.cols*(LC().algo==='rastgele'?12:6);resetRobot();labDist();LS.ver++;}
+function newLabMaze(){const L=LC();let m=genLab(L.size[0],L.size[1],L.kind,L.stars||0);
+ if(L.shorten)for(let t=0;t<40;t++){const g=m.map.map(r=>[...r]),S0={x:1,y:g.length-2},G0={};g.forEach((r,y)=>r.forEach((c,x)=>{if(c==='G'){G0.x=x;G0.y=y;}}));const sw=simWall(g,S0,m.dir,G0,-1);if(sw.ok&&(decG(g,sw.path).match(/B/g)||[]).length>=2)break;m=genLab(L.size[0],L.size[1],L.kind,0);}
+LS.dist=null;LS.marks=new Map();LS.known=new Set();LS.race=null;loadMaze({map:m.map,dir:m.dir});LS.race=null;labResetRound();if(use3())rebuild3d();draw();renderLabCard();}
 const md=()=>mode==='lab'?(LS.fast?55:[430,210,80][speed]):MD[speed];
 async function labFace(nd){const rel=(nd-R.dir+4)%4;if(rel===1)await opTurn(1);else if(rel===3)await opTurn(-1);else if(rel===2)await opTurn(2);}
 function labAfterMove(){LS.steps++;LS.ver++;if(LS.steps>LS.lim)throw{type:'limit'};renderLabCard();}
@@ -955,7 +975,7 @@ function labMark(){const k=R.x+','+R.y;LS.marks.set(k,(LS.marks.get(k)||0)+1);LS
 function labMap(){senseInto(M.grid,LS.known,R.x,R.y);labDist();LS.ver++;sfx.click();}
 const labDet=ns=>!/"t":"(lrand|lmark|lmin|lmap|lflood)"/.test(JSON.stringify(toSpec(ns)));
 async function labOnce(ns){try{await exec(ns);return{type:'end'};}catch(e){if(e&&e.type)return e;throw e;}}
-async function labRun(ns){const L=LL(),rounds=LDEMO?1:L.rounds||1;LS.runs=[];LS.cmp=[];LS.det=labDet(ns);LS.dec='';LS.short='';LS.reduce=[];LS.phase='';
+async function labRun(ns){const L=LC(),rounds=LDEMO?1:L.rounds||1;LS.runs=[];LS.cmp=[];LS.det=labDet(ns);LS.dec='';LS.short='';LS.reduce=[];LS.phase='';
  for(let r=0;r<rounds;r++){LS.round=r;LS.fast=r>0;
   if(r>0){setStatus('run',`Harika! Şimdi <b>${r+1}. labirent</b> (${r+1}/${rounds}). Algoritman her labirentte çalışmalı…`);sfx.star();await sleep(700);newLabMaze();await sleep(500);}
   else labResetRound();
@@ -970,6 +990,7 @@ async function labRun(ns){const L=LL(),rounds=LDEMO?1:L.rounds||1;LS.runs=[];LS.
  }
  return{type:'labwin'};}
 /* yol kısaltma: kavşak kararları */
+function decG(g,trail){let s='';for(let i=1;i<trail.length-1;i++){const[a,b]=trail[i-1],[x,y]=trail[i],[c,d]=trail[i+1];let n=0;for(let k=0;k<4;k++)if(gOpen(g,x+DX[k],y+DY[k]))n++;const din=DX.findIndex((v,k)=>v===x-a&&DY[k]===y-b),dout=DX.findIndex((v,k)=>v===c-x&&DY[k]===d-y);if(n>=3||n===1)s+='SRBL'[(dout-din+4)%4];}return s;}
 function labDecisions(trail){let s='';for(let i=1;i<trail.length-1;i++){const[a,b]=trail[i-1],[x,y]=trail[i],[c,d]=trail[i+1];let n=0;for(let k=0;k<4;k++)if(isOpen(x+DX[k],y+DY[k]))n++;
   const din=DX.findIndex((v,k)=>v===x-a&&DY[k]===y-b),dout=DX.findIndex((v,k)=>v===c-x&&DY[k]===d-y),rel=(dout-din+4)%4;if(n>=3||n===1)s+='SRBL'[rel];}return s;}
 const RED=[['LBR','B'],['LBS','R'],['LBL','S'],['SBL','R'],['SBS','B'],['RBL','B'],['RBR','S'],['RBS','L'],['SBR','L']];
@@ -990,16 +1011,16 @@ async function runRace(){const ps=labRacePaths(),T0=performance.now();LS.race={p
  const a=award('l'+LL().id,LL().pts,LS.pred?(ok?3:2):1);sfx.win();
  const lines=RACERS.map(r=>({r,p:ps[r.k]})).sort((a,b)=>(a.p.ok?a.p.steps:1e9)-(b.p.ok?b.p.steps:1e9)).map(({r,p},j)=>`${j+1}. ${r.n}: ${p.ok?p.steps+' adım':'takıldı / pes etti'}`).join('<br>');
  showWin(a,ok?'Tahminin doğru!':'Yarış bitti!',`${LS.pred?(ok?'Kazananı doğru bildin! ':'Tahminin '+RACERS.find(r=>r.k===LS.pred).n+' idi. '):''}Sonuçlar:<br>${lines}<br><small>Haritayı bilen robot en kısa yolu baştan hesaplar; taşkın doldurma öğrene öğrene ona yaklaşır.</small>`);}
-function renderLabCard(rule){const box=$('#labCard');if(mode!=='lab'||screen!=='game'){box.classList.add('d-none');return;}const L=LL();box.classList.remove('d-none');let h='';
+function renderLabCard(rule){const box=$('#labCard');if(mode!=='lab'||screen!=='game'){box.classList.add('d-none');return;}const L=LC();box.classList.remove('d-none');let h='';
  if(L.race){h=`<span class="env-t"><i class="bi bi-trophy-fill"></i> ${LS.race?'Yarış':'Tahminin:'}</span>`+RACERS.map(r=>{const p=LS.race&&LS.race.ps[r.k],pos=LS.race?LS.race.order.indexOf(r.k):-1;
    return `<button class="race-chip${LS.pred===r.k?' on':''}" data-race="${r.k}" style="--rc:${r.c}"${LS.race&&running?' disabled':''}><i class="bi bi-circle-fill"></i> ${r.n}${p?` <b>${pos>=0?'#'+(pos+1)+' · ':''}${Math.min(LS.race.i,p.path.length-1)}</b>`:''}</button>`;}).join('');}
- else{const rds=LDEMO?1:L.rounds||1;h=`<span class="tl"><i class="bi bi-grid-3x3-gap"></i> Labirent <b>${(LS.round||0)+1}/${rds}</b></span><span class="tl"><i class="bi bi-signpost"></i> Adım <b>${LS.steps}</b></span>`;
+ else{const rds=LDEMO?1:L.rounds||1;h=(L.choose&&!LES?`<button class="race-chip on" data-choose style="--rc:${LS.choice?ALGO[LS.choice].c:'#64748b'}"><i class="bi ${LS.choice?ALGO[LS.choice].ic:'bi-question-lg'}"></i> ${LS.choice?'Seçimin: '+ALGO[LS.choice].n:'Algoritma seç'} <i class="bi bi-pencil"></i></button>`:'')+`<span class="tl"><i class="bi bi-grid-3x3-gap"></i> Labirent <b>${(LS.round||0)+1}/${rds}</b></span><span class="tl"><i class="bi bi-signpost"></i> Adım <b>${LS.steps}</b></span>`;
   if(L.twoRuns)h+=`<span class="tl"><i class="bi bi-flag"></i> ${LS.phase==='hiz'?'Hız turu':'Keşif turu'}${LS.runs.length?` · keşif ${LS.runs[0]} adım`:''}</span>`;
   if(L.algo==='isaret')h+=`<span class="tl"><i class="bi bi-geo-alt"></i> İşaret <b>${[...LS.marks.values()].reduce((a,b)=>a+b,0)}</b></span>`;
   if(L.algo==='flood'&&R&&LS.dist){const v=LS.dist[R.y][R.x];h+=`<span class="tl"><i class="bi bi-water"></i> Buradaki sayı <b>${v===Infinity?'?':v}</b></span>`;}
   if(L.shorten&&LS.reduce.length){h+=`<span class="tl dec"><i class="bi bi-journal-text"></i> Kararlar: <code>${escH(LS.reduce[0])||'–'}</code></span>`;if(LS.reduce.length>1)h+=`<span class="tl dec"><i class="bi bi-scissors"></i> ${rule?`<small>${rule[0]}→${rule[1]}</small> `:''}<code>${escH(LS.reduce[LS.reduce.length-1])}</code></span>`;}}
  box.innerHTML=h;}
-$('#labCard').addEventListener('click',e=>{const b=e.target.closest('[data-race]');if(!b||running)return;LS.pred=b.dataset.race;sfx.click();if(LS.race){LS.race=null;draw();}renderLabCard();setStatus('info',`Tahminin: <b>${escH(RACERS.find(r=>r.k===LS.pred).n)}</b>. Şimdi Çalıştır’a bas!`);});
+$('#labCard').addEventListener('click',e=>{if(e.target.closest('[data-choose]')&&!running){sfx.click();openChoose();return;}const b=e.target.closest('[data-race]');if(!b||running)return;LS.pred=b.dataset.race;sfx.click();if(LS.race){LS.race=null;draw();}renderLabCard();setStatus('info',`Tahminin: <b>${escH(RACERS.find(r=>r.k===LS.pred).n)}</b>. Şimdi Çalıştır’a bas!`);});
 /* algoritma kartı */
 let algoSel=null;
 function renderAlgo(k){algoSel=k;const A=ALGO[k];
@@ -1021,11 +1042,13 @@ let demoSave=null;
 $('#algoDemo').onclick=()=>{algoModal.hide();if(running)return;const L=LL();demoSave=toSpec(parse(root));LDEMO=true;loadProgram(L.sol);setStatus('hint','🎓 Algoritmayı izle: robot kuralları tek tek uyguluyor.');setTimeout(()=>runProgram(),500);};
 function demoEnd(){LDEMO=false;loadProgram(demoSave||[]);demoSave=null;changed();setStatus('info','Gösteri bitti. Şimdi sıra sende: algoritmayı bloklarla kendin yaz!');}
 function labResult(res,ns){const L=LL();updateInfo(ns);
+ if(LES&&LES.runRes){const r=LES.runRes;LES.runRes=null;r(res);return;}
  if(LDEMO){demoEnd();return;}
- if(res.type==='labwin'){const c=countBlocks(ns),a=award('l'+L.id,L.pts,starsFor(c,L.best));sfx.win();tween(500,e=>R.win=Math.sin(e*Math.PI)).then(()=>R.win=0);
+ if(res.type==='labwin'){const c=countBlocks(ns),a=award('l'+L.id,L.pts,L.choose&&LS.firstGood===false?Math.min(2,starsFor(c,L.best)):starsFor(c,L.best));sfx.win();tween(500,e=>R.win=Math.sin(e*Math.PI)).then(()=>R.win=0);
   let t;if(res.loop)t='Keşfettin! Robot adanın çevresinde aynı yerden aynı yöne tekrar geçti: duvar takibi bu labirentte <b>sonsuz döngüye</b> girer. Çözümü 3. basamakta, işaret bırakan robotta göreceksin.';
   else if(L.shorten)t=`Keşif turu <b>${LS.runs[0]} adım</b>, kısaltılmış hız turu <b>${LS.runs[1]} adım</b> sürdü. Kararlar: <code>${escH(LS.dec)}</code> → <code>${escH(LS.short||'-')}</code>`;
   else if(L.twoRuns)t=`Keşif turu <b>${LS.runs[0]} adım</b>, hız turu <b>${LS.runs[1]} adım</b>. En kısa yol ${LS.cmp[0]?LS.cmp[0].short:'?'} adımdı. Robotun öğrendi!`;
+  else if(L.choose)t=`${ALGO[LS.choice||'sagel'].n} ile ${LS.cmp.length} labirentin hepsini çözdün! Adımların: ${LS.cmp.map(q=>q.mine).join(', ')} · en kısa yollar: ${LS.cmp.map(q=>q.short).join(', ')}.`+(LS.firstGood===false?' İlk seçimin riskliydi; doğru algoritmayı bulduğun için tebrikler!':' Doğru algoritmayı ilk seferde seçtin!');
   else t=`Algoritman ${LS.cmp.length} labirentin hepsinde çalıştı! Adımların: ${LS.cmp.map(q=>`<b>${q.mine}</b>`).join(', ')} · en kısa yollar: ${LS.cmp.map(q=>q.short).join(', ')}.`+(L.cmp?` Sağ el kuralı aynı labirentlerde: ${LS.cmp.map(q=>q.rh).join(', ')} adım.`:'');
   setStatus('ok','Görev tamam!');showWin(a,res.loop?'Keşif tamam!':'Algoritma çalıştı!',t+(a.ans?' (Cevabı gördüğün için en fazla 1 yıldız.)':''));return;}
  const rn=res.round>0?` (${res.round+1}. labirentte)`:'',ifs=JSON.stringify(toSpec(ns));
@@ -1033,10 +1056,11 @@ function labResult(res,ns){const L=LL();updateInfo(ns);
  if(res.type==='empty'){setStatus('err','Döngünün içi boş! İçine blok ekle.');flagError(res.el);return;}
  if(res.type==='crash'){setStatus('err','Robot duvara çarptı'+rn+'.');flagError(res.el);showFail('Robot duvara çarptı'+rn,'<ul><li>“İleri git” demeden önce önünün açık olduğundan emin ol: “Eğer önüm açıksa” bloğunu kullan.</li>'+(/lmap/.test(ifs)||L.know!=='seen'?'':'<li>Bu labirentte robot duvarları bilmiyor: önce <b>Duvarları ölç</b> bloğu gelmeli.</li>')+'<li>Labirent her turda değiştiği için sabit adımlar işe yaramaz; sensörlere bakan bir kural yaz.</li></ul>');return;}
  if(res.type==='loop'){setStatus('err','Sonsuz döngü'+rn+'!');flagError(null);showFail('Robot aynı yerde dönüp duruyor'+rn,'Robot aynı kareden aynı yöne ikinci kez geçti; bu program burada hiç bitmez.<ul>'+(L.kind==='island'?'<li>Bu bir <b>ada tuzağı</b>: duvar takibi buraya yetmez. İşaret bırakan robotu dene!</li>':'<li>Dönüş sırana bak: her durumda robot ilerleyebiliyor mu?</li>')+'</ul>');return;}
+ if(res.type==='limit'&&L.battery){setStatus('err','Pil bitti'+rn+'!');flagError(null);showFail('Pil bitti'+rn+'!',`Robotun pili sadece en kısa yol için yeterliydi (${LS.lim} adım). Bu algoritma daha uzun bir yoldan gitti.<ul><li>Harita biliniyorsa hangi algoritma her zaman en kısa yolu bulur? Karar ekranına tekrar bak.</li></ul>`);return;}
  if(res.type==='limit'){setStatus('err','Robot çok uzun dolaştı'+rn+'.');flagError(null);showFail('Robot yorgun düştü'+rn,`Robot ${LS.steps} adım attı ama hedefe ulaşamadı.<ul><li>Aynı yerlerde dönüp duruyor olabilir mi? Adım adım izle.</li>${L.algo==='isaret'?'<li>Her adımda önce işaret bırakmayı unutma.</li>':''}</ul>`);return;}
  setStatus('err','Program bitti ama robot hedefe ulaşmadı'+rn+'.');flagError(null);
  showFail('Robot hedefe varmadı'+rn,(/"t":"while"/.test(ifs)?'Döngü hedefe varmadan bitti.':'Labirent her seferinde değiştiği için blokları <b>Hedefe kadar tekrarla</b> içine koy.')+(M.stars.size&&R.got.size<M.stars.size?` ${M.stars.size-R.got.size} yıldız da eksik.`:''));}
-function drawLab2D(s,ox,oy,th){const L=LL(),c=ctx;
+function drawLab2D(s,ox,oy,th){const L=LC(),c=ctx;
  if(!labKnowAll()){for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){if(M.grid[y][x]!=='#'||LS.known.has(x+','+y))continue;const px=ox+x*s,py=oy+y*s;c.fillStyle=th.path;c.globalAlpha=.72;c.fillRect(px,py,s+.5,s+.5);c.globalAlpha=1;
   c.save();c.setLineDash([s*.12,s*.1]);c.strokeStyle=th.dark?'rgba(148,163,184,.55)':'rgba(71,85,105,.45)';c.lineWidth=Math.max(1,s*.04);c.strokeRect(px+s*.12,py+s*.12,s*.76,s*.76);c.restore();}}
  if(L.algo==='flood'&&LS.dist){c.textAlign='center';c.textBaseline='middle';c.font=`900 ${s*.34}px Nunito,system-ui,sans-serif`;
@@ -1053,7 +1077,7 @@ function drawLab2D(s,ox,oy,th){const L=LL(),c=ctx;
 /* 3B katman */
 const numTexC={};const numTex=(v,col)=>numTexC[v+col]||(numTexC[v+col]=cvTex(64,64,(x,w,h)=>{x.font='900 44px Nunito,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=8;x.strokeStyle='rgba(255,255,255,.9)';x.strokeText(v,w/2,h/2+2);x.fillStyle=col;x.fillText(v,w/2,h/2+2);}));
 function syncLab3(f,t){if(!f.lab3){f.lab3=new THREE.Group();three.grp.add(f.lab3);f.lver=-1;}
- if(f.lver!==LS.ver){f.lver=LS.ver;const g=f.lab3;while(g.children.length)g.remove(g.children[0]);const L=LL(),kn=labKnowAll()?null:LS.known;
+ if(f.lver!==LS.ver){f.lver=LS.ver;const g=f.lab3;while(g.children.length)g.remove(g.children[0]);const L=LC(),kn=labKnowAll()?null:LS.known;
   if(f.walls&&!labKnowAll()){const fogM=f.fogM||(f.fogM=new THREE.MeshStandardMaterial({color:LIN(TH().wall),transparent:true,opacity:.22,depthWrite:false}));f.walls.forEach((w,k)=>{const on=LS.known.has(k);w.m.material=on?w.mat:fogM;if(w.d)w.d.visible=on;});}
   if(L.algo==='flood'&&LS.dist){const mx=Math.max(1,...LS.dist.flat().filter(v=>v<Infinity));for(let y=0;y<M.rows;y++)for(let x=0;x<M.cols;x++){const v=LS.dist[y][x];if(v===Infinity||knownWall(M.grid,kn,x,y))continue;
    const col=`hsl(${175-v/mx*150},75%,35%)`,sp=new THREE.Sprite(new THREE.SpriteMaterial({map:numTex(v,col),transparent:true,depthWrite:false}));sp.scale.set(.42,.42,1);sp.position.set(f.ox+x,M.grid[y][x]==='#'?.62:.38,f.oz+y);g.add(sp);}}
@@ -2093,7 +2117,8 @@ async function exec(ns){
 function setRunning(on){running=on;if(on)$('#hudTitle').classList.remove('open');ws.classList.toggle('locked',on);['#btnRun','#btnRun2'].forEach(s=>$(s).disabled=on&&!stepMode);arena.classList.toggle('stepping',on&&stepMode);['#btnStop','#btnStop2'].forEach(s=>$(s).disabled=!on);arena.classList.toggle('fading',on&&!!P.settings.autoFade&&!document.body.classList.contains('phone'));}
 async function runProgram(){
  if(running){if(stepMode){stepMode=false;stepNext();setRunning(true);setStatus('run','Program normal hızda devam ediyor…');}return;}audio();hideFail();
- if(mode==='lab'&&LL().race){runRace();return;}const wantStep=stepMode;stepMode=false;
+ if(mode==='lab'&&LL().race){runRace();return;}
+ if(mode==='lab'&&LL().choose&&!LS.choice&&!LES){openChoose();return;}const wantStep=stepMode;stepMode=false;
  const ns=parse(root);lastNs=ns;
  if(!ns.length){sfx.err();setStatus('err','Programın boş! Önce paletten blok ekle.');return;}
  $$('.blk.error',ws).forEach(b=>b.classList.remove('error'));
@@ -2407,7 +2432,7 @@ function renderHome(){
   <div class="draw-prev robo-prev">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5"></i>':`<div class="rp-board"><span>${r.sol?i+1:'∞'}</span></div><div class="rp-parts">${ic}</div>`}</div>
   <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${r.title}</div>${r.sol?`<div class="stars small">${starsHTML(st.stars['r'+r.id]||0)}</div>`:''}</div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept ${CC[r.concept]}">${r.concept}</span>${r.pts?`<span class="lvl-meta">${r.pts}p</span>`:''}</div></div></div>`;}).join('');
  $('#dersGrid').innerHTML=DERS.map((D,j)=>{const seen=st.ders&&st.ders[D.id];return `<div class="col-12 col-md-4"><div class="glass level-card ders-card" data-ders="${j}" style="--kc:${D.color}">${seen?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}<div class="d-flex align-items-center gap-3"><div class="ders-ic"><i class="bi ${D.icon}"></i></div><div><span class="kit-b">Ders ${j+1} · ${D.level}</span><div class="fw-bold mt-1">${escH(D.title)}</div><div class="small text-body-secondary">${seen?'İzlendi · tekrar izle':'Animasyonlu anlatım'}</div></div><i class="bi bi-play-circle-fill ms-auto fs-3" style="color:var(--kc)"></i></div></div></div>`;}).join('');
- renderAlgoGrid(st);
+ renderAlgoGrid(st);renderLesRow(st);
  $('#aracGrid').innerHTML=ARAC.map((a,i)=>{const lk=!unlocked('a',i),done=(st.stars['a'+a.id]||0)>0,K=KITS[a.veh];
   return `<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-a="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
   <div class="draw-prev veh-prev" style="--kc:${K[3]}">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5;color:inherit"></i>':`<i class="bi ${K[2]}"></i><span class="kit-b">${K[0]}</span>`}</div>
@@ -2421,10 +2446,10 @@ function lockedShake(c){c.classList.add('shake');sfx.err();setTimeout(()=>c.clas
 $('#levelGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.i;if(!unlocked('m',i))return lockedShake(c);sfx.click();openGame('maze',i);});
 $('#dersGrid').addEventListener('click',e=>{const c=e.target.closest('[data-ders]');if(!c)return;sfx.click();if(!S()){openProfiles();return;}openDers(+c.dataset.ders);});
 function renderAlgoGrid(st){let last=0;
- $('#algoGrid').innerHTML=LABR.map((L,i)=>{const lk=!unlocked('l',i),done=(st.stars['l'+L.id]||0)>0,A=ALGO[L.algo],hd=L.step!==last?(last=L.step,`<div class="col-12"><div class="algo-step"><span>${L.step<5?L.step:'★'}</span>${STEPS_L[L.step]}</div></div>`):'';
+ $('#algoGrid').innerHTML=LABR.map((L,i)=>{const lk=!unlocked('l',i),done=(st.stars['l'+L.id]||0)>0,A=ALGO[L.algo],hd=L.step!==last?(last=L.step,`<div class="col-12"><div class="algo-step"><span>${L.step<6?L.step:'★'}</span>${STEPS_L[L.step]}</div></div>`):'';
   return hd+`<div class="col-6 col-md-4 col-xl-3"><div class="glass level-card${lk?' locked':''}" data-l="${i}">${done?'<div class="done-badge"><i class="bi bi-check-lg"></i></div>':''}
   <div class="draw-prev algo-prev" style="--kc:${A.c}">${lk?'<i class="bi bi-lock-fill" style="font-size:2rem;opacity:.5;color:inherit"></i>':`<i class="bi ${A.ic}"></i><span class="kit-b">${A.n}</span>`}</div>
-  <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${L.title}</div><div class="stars small">${starsHTML(st.stars['l'+L.id]||0)}</div></div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept cc-alg">${L.race?'İzle ve tahmin et':L.rounds>1?L.rounds+' labirent':'Keşif'}</span><span class="lvl-meta">${L.pts}p</span></div></div></div>`;}).join('');}
+  <div class="d-flex justify-content-between"><div class="fw-bold mb-1">${L.title}</div><div class="stars small">${starsHTML(st.stars['l'+L.id]||0)}</div></div><div class="d-flex flex-wrap gap-1 align-items-center"><span class="concept cc-alg">${L.race?'İzle ve tahmin et':L.choose?'Sen karar ver':L.rounds>1?L.rounds+' labirent':'Keşif'}</span><span class="lvl-meta">${L.pts}p</span></div></div></div>`;}).join('');}
 $('#algoGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.l;if(!unlocked('l',i))return lockedShake(c);sfx.click();openGame('lab',i);});
 $('#aracGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.a;if(!unlocked('a',i))return lockedShake(c);sfx.click();openGame('arac',i);});
 $('#roboGrid').addEventListener('click',e=>{const c=e.target.closest('.level-card');if(!c)return;const i=+c.dataset.r;if(!unlocked('r',i))return lockedShake(c);sfx.click();openGame('robo',i);});
@@ -2435,14 +2460,14 @@ function openGame(md,i,opts){
  if(!S()){openProfiles();return;}
  stopFlag=true;setRunning(false);mode=md;cur=i;show('game');VIEW={x:0,y:0,z:1};if(three)three.pan={x:0,z:0};
  $('#cpTabs [data-tab="devre"]').innerHTML=md==='arac'?'<i class="bi bi-wrench-adjustable"></i> Montaj':'<i class="bi bi-cpu"></i> Devre';$('.cp-title').innerHTML=md==='arac'?'<i class="bi bi-tools"></i> Atölye':'<i class="bi bi-code-square"></i> Kod';
- arena.classList.toggle('lab',md==='lab');arena.classList.toggle('race',md==='lab'&&!!LABR[i].race);applyPanel();LDEMO=false;LS.race=null;LS.pred=null;
+ arena.classList.toggle('lab',md==='lab');arena.classList.toggle('race',md==='lab'&&!!LABR[i].race);applyPanel();LDEMO=false;LS.race=null;LS.pred=null;LS.choice=null;LS.firstGood=null;if(LES){LES.tok++;LES=null;arena.classList.remove('lesson');$('#lesCard').classList.add('d-none');}
  arena.classList.toggle('robo',md==='robo');arena.classList.toggle('arac',md==='arac');arena.classList.toggle('arac-cont',md==='arac'&&/car|plane/.test(ARAC[i].veh));arena.classList.toggle('cizdraw',md==='arac'&&!!ARAC[i].world.draw);$('#ckBadge').classList.add('d-none');$('#serialBox').classList.add('d-none','auto');
  $('#codeView').classList.add('d-none');
  if(md==='robo'){loadCircuit((S().circuits||{})[progKey()]||[]);resetSim();SIM.serial=[];TRK=null;}
  loadProgram(S().progs[progKey()]);
  $('#btnHint').classList.toggle('d-none',md==='maze'&&i<0);hideFail();stepUsedKey=null;
  if(md==='lab'){const L=LABR[i],A=ALGO[L.algo];$('#gNum').innerHTML=`<i class="bi ${A.ic}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${A.c},#0f172a)`;$('#gTitle').textContent=L.title;$('#gDesc').textContent=L.desc;renderPalette(L.blocks);ghost=[];newLabMaze();
-  const st=S();st.seenAlgo=st.seenAlgo||{};if(!st.seenAlgo[L.algo]&&!L.race){st.seenAlgo[L.algo]=1;save();setTimeout(()=>openAlgo(L.algo),500);}}
+  const st=S();st.seenAlgo=st.seenAlgo||{};if(L.choose)setTimeout(openChoose,500);else if(!st.seenAlgo[L.algo]&&!L.race&&!(opts&&opts.noAlgo)){st.seenAlgo[L.algo]=1;save();setTimeout(()=>openAlgo(L.algo),500);}}
  else if(md==='maze'){const lv=i<0?CUSTOM:LEVELS[i];$('#gNum').innerHTML=i<0?'<i class="bi bi-pencil-square"></i>':i+1;$('#gNum').style.background=i<0?'linear-gradient(135deg,#0ea5e9,#6366f1)':'';$('#gTitle').textContent=lv.title;$('#gDesc').textContent=lv.desc;renderPalette(lv.blocks);ghost=[];loadMaze(lv);}
  else if(md==='arac'){const L=ARAC[i],K=KITS[L.veh];loadLine();setLineDraw(!!L.world.draw&&lineLen()<300);loadMontaj((S().circuits||{})[progKey()]);montajChanged.was=mjChecks().every(c=>c[1]);renderMontaj();setTab(MJS.kit?'kod':'devre');$('#gNum').innerHTML=`<i class="bi ${K[2]}"></i>`;$('#gNum').style.background=`linear-gradient(135deg,${K[3]},#0f172a)`;$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];resetVeh();}
  else if(md==='robo'){const L=ROBO[i];$('#gNum').innerHTML='<i class="bi bi-cpu-fill"></i>';$('#gNum').style.background='linear-gradient(135deg,#0d9488,#0284c7)';$('#gTitle').textContent=L.title;renderPalette(L.blocks);M=null;ghost=[];renderDevre();renderEnv();setTab(PARTSL.length?'kod':'devre');}
@@ -2452,7 +2477,7 @@ function openGame(md,i,opts){
  if(three){Object.assign(three.orbit,CAMS[camI]);three.zoom=1;rebuild3d();}
  requestAnimationFrame(()=>{sizeCanvas();draw();});
 }
-function goHome(){DEMO=null;hideFail();arena.classList.remove('ders');stopFlag=true;setRunning(false);show('home');arena.classList.remove('robo','arac','arac-cont','cizdraw','lab','race');applyPanel();LDEMO=false;renderLabCard();renderHome();refreshWho();setTimeout(buzzAudio,50);}
+function goHome(){DEMO=null;hideFail();arena.classList.remove('ders');stopFlag=true;setRunning(false);show('home');if(LES){LES.tok++;LES=null;$('#lesCard').classList.add('d-none');}arena.classList.remove('robo','arac','arac-cont','cizdraw','lab','race','lesson');applyPanel();LDEMO=false;renderLabCard();renderHome();refreshWho();setTimeout(buzzAudio,50);}
 $('#btnBack').onclick=()=>{sfx.click();goHome();};
 $('#brand').onclick=goHome;
 
@@ -2621,6 +2646,145 @@ function customWin(c){const st=S();let extra='';
 function openLabFromHash(){const m=location.hash.match(/lab=([A-Za-z0-9_\-]+)/);if(!m)return false;let d;try{d=labDecode(m[1]);}catch(_){history.replaceState(null,'',location.pathname+location.search);return false;}
  if(!S()){pendingLab=d;return true;}history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>{toast('<span class="tb-ic" style="background:#0ea5e9"><i class="bi bi-people-fill"></i></span><span><small>Arkadaşından labirent</small><b>'+escH(d.name)+'</b></span>');playLab(d,false);},400);return true;}
 let pendingLab=null;
+
+
+/* ================= Adım adım algoritma dersleri ================= */
+const W_=(o,why)=>({...o,why});
+const LESSON={
+ rastgele:{cfg:{size:[4,3],kind:'perfect'},pal:['move','left','right','lrand','while'],
+  intro:[['Şaşkın Fare ile tanış','Bu robot labirenti hiç bilmez ve hiçbir şey hatırlamaz. Sadece önündeki, sağındaki ve solundaki yolların açık olup olmadığını görebilir.'],
+   ['Nasıl karar verir?','Her karede gidebileceği açık yönlere bakar ve <b>zar atar gibi</b> birini seçer. Bir adım ilerler, sonra yine zar atar.']],
+  prog:[W_({t:'while',body:[W_({t:'lrand'},'Her karede yeni bir karar veriyoruz: açık yönlerden birine <b>rastgele</b> dön.'),W_({t:'move'},'Döndükten sonra o yöne <b>bir adım</b> ilerle. İlerlemezsek robot yerinde dönüp durur!')]},'Labirent her seferinde farklı. Robot hedefe varana kadar karar vermeye devam etmeli; bu yüzden her şeyi <b>Hedefe kadar tekrarla</b> içine koyuyoruz.')],
+  run:'Şimdi çalıştıralım. Alttaki <b>Adım</b> sayacını izle: robot aynı koridorlardan kaç kez geçiyor?',
+  after:'Gördün mü? Robot sonunda hedefi buldu ama çok dolaştı. Plansız çalışan robot böyle yavaş kalır.',
+  quiz:{q:'Şaşkın Fare her denemede aynı sayıda adım mı atar?',o:['Evet, hep aynı sayıda','Hayır, her seferinde farklı (şansa bağlı)'],a:1,e:'Rastgele seçim yaptığı için her denemede farklı sayıda adım atar; bazen çok uzun sürer.'}},
+ sagel:{cfg:{size:[5,3],kind:'perfect'},pal:LBLOCK,
+  intro:[['Sağ El Kuralı','Gözlerin kapalı labirente girdiğini düşün. <b>Sağ elini duvara koy</b> ve hiç kaldırmadan yürü. Duvarlar birbirine bağlıysa çıkışı mutlaka bulursun!'],
+   ['Kural sırası','Robotun 3 sensörü var: sağ, ön, sol. Her karede şu sırayla bakar:<ol class="mb-0"><li>Sağ açıksa → sağa dön, ilerle</li><li>Değilse ön açıksa → ilerle</li><li>Değilse sol açıksa → sola dön, ilerle</li><li>Hiçbiri değilse → geri dön</li></ol>']],
+  prog:[W_({t:'while',body:[W_({t:'ifelse',cond:'right',body:[W_({t:'right'},'Sağ açık: duvar sağımızda kalacak şekilde <b>sağa dönüyoruz</b>…'),W_({t:'move'},'…ve <b>bir adım ilerliyoruz</b>. Dönmek tek başına yetmez, ilerlemek de gerek.')],
+    else:[W_({t:'ifelse',cond:'front',body:[W_({t:'move'},'Ön açıksa <b>düz ilerle</b>. Sağ el hâlâ duvarda.')],
+     else:[W_({t:'ifelse',cond:'left',body:[W_({t:'left'},'Sağ ve ön kapalı ama sol açık: <b>sola dön</b>…'),W_({t:'move'},'…ve <b>ilerle</b>.')],
+      else:[W_({t:'uturn'},'Hiçbir yer açık değil: <b>çıkmaz sokak!</b> Geri dönüyoruz; robot geldiği yoldan çıkacak.')]},'Ön de kapalıysa üçüncü seçenek: <b>solum açık mı?</b> Bu Eğer bloğunu da “değilse” kısmına koyuyoruz.')]},'Sağ kapalıysa ikinci seçenek: <b>önüm açık mı?</b> Bu yüzden yeni Eğer bloğunu ilkinin “değilse” kısmına koyuyoruz.')]},
+   'İlk kural: <b>önce sağa bak!</b> “Eğer sağım açıksa” bloğu iki kollu: açıksa ilk kol, değilse “değilse” kolu çalışır.')]},'Robot hedefe varana kadar her karede karar verecek: <b>Hedefe kadar tekrarla</b> ile başlıyoruz.')],
+  run:'Programımız hazır! Çalıştıralım. Robotun sağ tarafının hep duvara “değdiğine” dikkat et.',
+  after:'Robot hedefe ulaştı! Hiçbir şey hatırlamadan, sadece 3 sensörle.',
+  quiz:{q:'Sağ el kuralı hangi durumda hedefi bulamaz?',o:['Duvarları birbirine bağlı bir labirentte','Hedef, duvarları dış duvara bağlı olmayan ortadaki bir adanın içindeyse'],a:1,e:'Duvar takipçisi dış duvarlara bağlı duvarları izler. Ortadaki adanın duvarlarına hiç dokunmadığı için hedefe giremez.'}},
+ solel:{cfg:{size:[5,3],kind:'perfect'},pal:LBLOCK,
+  intro:[['Sol El Kuralı','Sağ el kuralının aynası: bu kez <b>sol elimiz</b> duvarda. Sıra: önce sol, sonra ön, sonra sağ, en son geri.'],
+   ['Neden ikisi birden?','Aynı labirentte sağ el ile sol el <b>çok farklı uzunlukta</b> yollar bulabilir. Hangisinin kısa olacağını önceden bilemeyiz.']],
+  prog:[W_({t:'while',body:[W_({t:'ifelse',cond:'left',body:[W_({t:'left'},'Sol açık: <b>sola dön</b>…'),W_({t:'move'},'…ve <b>ilerle</b>.')],
+    else:[W_({t:'ifelse',cond:'front',body:[W_({t:'move'},'Ön açıksa <b>düz ilerle</b>.')],
+     else:[W_({t:'ifelse',cond:'right',body:[W_({t:'right'},'Sol ve ön kapalı, sağ açık: <b>sağa dön</b>…'),W_({t:'move'},'…ve <b>ilerle</b>.')],else:[W_({t:'uturn'},'Çıkmaz sokak: <b>geri dön</b>.')]},'Üçüncü seçenek: <b>sağım açık mı?</b>')]},'İkinci seçenek: <b>önüm açık mı?</b>')]},'İlk kural bu kez: <b>önce sola bak!</b>')]},'Yine her şey <b>Hedefe kadar tekrarla</b> içinde.')],
+  run:'Çalıştıralım. Bu kez robotun sol tarafı duvara değiyor.',
+  after:'Sol el kuralı da hedefi buldu. Görevde sağ el kuralıyla adım sayılarını karşılaştıracağız.',
+  quiz:{q:'Sağ el ve sol el kuralı aynı labirentte hep aynı sayıda adım mı atar?',o:['Evet, hep aynı','Hayır, labirente göre biri daha kısa olabilir'],a:1,e:'Hangi duvarı izlediğine göre farklı koridorlara girerler; biri diğerinden çok daha kısa olabilir.'}},
+ ada:{cfg:{size:[7,5],kind:'island'},pal:LBLOCK,loadSol:true,
+  intro:[['Ada Tuzağı','Bu labirentte hedef ortada ve etrafındaki duvarlar dış duvarlara <b>bağlı değil</b>. Ortada bir ada var gibi.'],
+   ['Deney','Sağ el kuralı programını hazır yüklüyoruz (önceki derste birlikte yazmıştık). Bakalım robot adaya girebilecek mi?']],
+  prog:RHsol,run:'Çalıştıralım ve robotun yolunu dikkatle izle…',
+  after:'Robot adanın çevresinde dolaştı ve <b>aynı yerden aynı yöne tekrar geçti</b>. Bu bir sonsuz döngü: duvar takibi adalı labirenti çözemez! Çözüm: hafızalı robot (işaret bırakmak).',
+  quiz:{q:'Robot neden hedefe giremedi?',o:['Sensörleri bozuk olduğu için','İzlediği duvarlar adanın duvarlarına hiç bağlanmadığı için'],a:1,e:'Duvar takipçisi hep aynı duvar grubunu izler. Adanın duvarları o gruba bağlı olmadığı için robot adanın içine hiç girmez.'}},
+ kisaltma:{cfg:{size:[6,4],kind:'perfect',shorten:true},pal:LBLOCK,loadSol:'LH',
+  intro:[['Yol Kısaltma','Çizgi labirent yarışmalarında robotlar iki tur atar: önce <b>keşif turu</b>, sonra <b>hız turu</b>.'],
+   ['Kararları not et','Keşifte robot sol el kuralını kullanır ve her kavşakta ne yaptığını harfle yazar: <b>L</b> sol, <b>S</b> düz, <b>R</b> sağ, <b>B</b> geri (çıkmaz).'],
+   ['Kısaltma kuralları','“B” bir çıkmaza girip döndüğümüz anlamına gelir. Etrafındaki üçlü tek harfe iner:<br><code>LBR→B · LBS→R · LBL→S · SBL→R · SBS→B · RBL→B</code>']],
+  prog:LHsol,run:'Sol el kuralıyla keşfe çıkıyoruz. Keşif bitince alttaki karar listesinin nasıl kısaldığını izle!',
+  after:'Kısaltılmış liste robotu çıkmazlara hiç girmeden hedefe götürdü. Hız turu çok daha kısa!',
+  quiz:{q:'“LBR” neden “B” olur?',o:['Çünkü sol, geri, sağ hareketleri birlikte yerinde geri dönmek demektir','Çünkü B harfi daha kısa'],a:0,e:'Sola girip çıkmazdan dönüp sağa gitmek, aslında o kavşakta geri dönmekle aynı yere çıkar.'}},
+ isaret:{cfg:{size:[6,5],kind:'island'},pal:[...LBLOCK,'lmark','lmin'],
+  intro:[['İşaret Bırakan Robot','Hansel ile Gretel’in ekmek kırıntıları gibi: robot geçtiği her kareye bir <b>işaret</b> bırakır.'],
+   ['Nasıl seçer?','Her karede komşu açık karelere bakar ve <b>en az işaretli</b> olanı seçer. Böylece gezdiği yerlere boşuna girmez ve adaya da takılmaz.']],
+  prog:[W_({t:'while',body:[W_({t:'lmark'},'Önce bulunduğumuz kareye <b>işaret bırakıyoruz</b>. Sahnede renkli nokta olarak görünecek: 1 sarı, 2 turuncu, 3 kırmızı.'),W_({t:'lmin'},'Komşu karelerden <b>en az işaretli</b> olanına dön. Hiç gidilmemiş yer (0 işaret) her zaman önce seçilir.'),W_({t:'move'},'Seçtiğimiz yöne <b>ilerle</b>.')]},'Yine <b>Hedefe kadar tekrarla</b>: her karede aynı üç adım.')],
+  run:'Çalıştıralım. Bu labirentte de bir ada var; duvar takipçisi takılmıştı. İşaretçi ne yapacak?',
+  after:'İşaretler sayesinde robot adanın içine girdi ve hedefi buldu!',
+  quiz:{q:'İşaret bırakan robotun duvar takibine göre üstünlüğü nedir?',o:['Daha az sensör kullanması','Gittiği yerleri hatırladığı için adalı ve döngülü labirentleri de çözmesi'],a:1,e:'Hafızası olduğu için gezmediği yerleri tercih eder; bu sayede adalara takılmaz.'}},
+ flood:{cfg:{size:[5,4],kind:'loops',know:'full'},pal:[...LBLOCK,'lmap','lflood'],
+  intro:[['Taşkın Doldurma','Hedefe su döküldüğünü düşün. Su her adımda bir kare yayılır. Her kareye <b>hedefe kaç adım uzak olduğu</b> yazılır.'],
+   ['Sayılara bak','Sahnedeki sayılar bu uzaklıklar. Hedefte 0 yazar, komşularında 1, onların komşularında 2… Robot hep <b>daha küçük sayıya</b> giderse su gibi yokuş aşağı hedefe akar.']],
+  prog:[W_({t:'while',body:[W_({t:'lflood'},'Komşu karelerdeki sayılara bak ve <b>en küçük sayılı</b> yöne dön.'),W_({t:'move'},'O yöne <b>ilerle</b>. Her adımda sayı 1 azalır.')]},'Robot hedefe varana kadar: <b>Hedefe kadar tekrarla</b>.')],
+  run:'Çalıştıralım. Robotun bulunduğu karedeki sayının her adımda nasıl azaldığını alttan izle.',
+  after:'Robot en kısa yoldan hedefe ulaştı! Peki ya haritayı bilmeseydi?',
+  part2:{cfg:{know:'seen'},intro:['Haritayı bilmeyen robot','Micromouse robotları labirenti önceden bilmez. Soluk duvarlar robotun henüz <b>görmediği</b> duvarlar. Robot onları yokmuş sayar.'],
+   add:{i:1,why:'Yeni blok: <b>Duvarları ölç, sayıları güncelle</b>. Robot her karede sensörleriyle duvarları öğrenir; yeni duvar görünce sayılar yeniden hesaplanır.'},
+   prog:[{t:'while',body:[{t:'lmap'},{t:'lflood'},{t:'move'}]}],run:'Çalıştıralım. Duvarlar göründükçe sayıların değiştiğini izle!'},
+  after2:'Robot labirenti öğrene öğrene hedefe ulaştı. Micromouse yarışmalarında robotlar önce böyle keşif yapar, sonra öğrendikleri en kısa yoldan hız turu koşar.',
+  quiz:{q:'Taşkın doldurmanın en büyük üstünlüğü nedir?',o:['Hiç hafıza istememesi','En kısa yolu bulması'],a:1,e:'Sayılar hedefe uzaklığı gösterdiği için robot en kısa yoldan gider. Bunun için her karenin sayısını hatırlaması (hafıza) gerekir.'}}};
+LESSON.yaris=null;
+/* ders adımlarını üret */
+function preorder(tree){const o=[];const go=a=>a.forEach(n=>{o.push(n);if(n.body)go(n.body);if(n.else)go(n.else);});go(tree);return o;}
+function prefixTree(tree,k){let c=0;const cp=a=>a.flatMap(n=>{if(c>k)return[];c++;const m={...n};delete m.why;if(n.body)m.body=cp(n.body);if(n.else)m.else=cp(n.else);return[m];});return cp(tree);}
+const strip=t=>JSON.parse(JSON.stringify(t,(k,v)=>k==='why'?undefined:v));
+function buildLesson(algo){const D=LESSON[algo],A=ALGO[algo==='ada'?'ada':algo],st=[];let snap=[];
+ D.intro.forEach(([h,t])=>st.push({k:'say',h,t,snap}));
+ if(D.loadSol){snap=strip(D.loadSol==='LH'?LHsol:D.prog);st.push({k:'say',h:'Program hazır',t:'Önceki derste yazdığımız '+(D.loadSol==='LH'?'sol':'sağ')+' el kuralı programını yükledik.',snap});}
+ else{st.push({k:'say',h:'Kodu birlikte yazalım',t:'Şimdi programı blok blok yazacağız. Her bloğun <b>neden</b> eklendiğini oku.',snap});
+  const nodes=preorder(D.prog);nodes.forEach((n,i)=>{snap=prefixTree(D.prog,i);st.push({k:'add',h:'Neden bu blok?',t:n.why||'',type:n.t,i,snap});});}
+ st.push({k:'run',h:'Çalıştıralım',t:D.run,snap});
+ st.push({k:'say',h:'Ne oldu?',t:D.after,snap});
+ if(D.part2){const P2=D.part2;st.push({k:'set',h:P2.intro[0],t:P2.intro[1],cfg:P2.cfg,snap});snap=strip(P2.prog);st.push({k:'add',h:'Yeni blok',t:P2.add.why,type:'lmap',i:P2.add.i,snap});st.push({k:'run',h:'Çalıştıralım',t:P2.run,snap});st.push({k:'say',h:'Ne oldu?',t:D.after2,snap});}
+ st.push({k:'pm',h:'Güçlü ve zayıf yanları',A,snap});
+ st.push({k:'quiz',h:'Kendini dene',q:D.quiz,snap});
+ st.push({k:'end',h:'Sıra sende!',t:'Dersi bitirdin. Şimdi bu algoritmayı <b>kendin</b> bloklarla yaz ve farklı labirentlerde dene. Takılırsan <b>Algoritma</b> düğmesinden kartı açabilirsin.',snap});
+ return st;}
+const LSPD=[['Yavaş',.55],['Normal',1],['Hızlı',1.8]];
+function startLesson(algo){if(!LESSON[algo])return;if(running){stopFlag=true;}
+ const D=LESSON[algo];hideFail();LES={algo,cfg:{...D.cfg},steps:buildLesson(algo),i:0,tok:0,play:true,save:toSpec(parse(root)),spd:P.settings.lspd??1,quiz:null};
+ arena.classList.add('lesson');renderPalette(D.pal||LL().blocks);newLabMaze();$('#lesCard').classList.remove('d-none');sizeCanvas();lesGo(0);}
+function endLesson(done){if(!LES)return;const algo=LES.algo,sv=LES.save;stopFlag=true;LES.tok++;LES=null;LDEMO=false;arena.classList.remove('lesson');$('#lesCard').classList.add('d-none');
+ renderPalette(LL().blocks);loadProgram(sv);updateInfo(parse(root));newLabMaze();sizeCanvas();
+ if(done){const st=S();st.lessons=st.lessons||{};st.lessons[algo]=1;save();sfx.star();setStatus('ok','Ders bitti! Şimdi algoritmayı kendin yaz ve <b>Çalıştır</b>’a bas.');}else setStatus('info','Dersten çıktın. İstediğin zaman <b>Algoritma</b> düğmesinden yeniden başlatabilirsin.');}
+function lesDur(st){const len=(st.t||'').replace(/<[^>]+>/g,'').length;return (st.k==='add'?1600:1400)+len*48;}
+function renderLes(st){const L=LES,n=L.steps.length,sp=LSPD[L.spd];
+ let body=st.t?`<div class="les-t">${st.t}</div>`:'';
+ if(st.k==='add'){const b=BLOCKS[st.type];body=`<div class="les-blk"><span class="pal-item cat-${b.cat}"><i class="bi ${b.icon}"></i>${b.palLabel||b.label}</span></div>`+body;}
+ if(st.k==='pm'){const A=st.A;body=`<div class="les-pm"><div class="plus"><b><i class="bi bi-hand-thumbs-up-fill"></i> Güçlü yanı</b><ul>${A.plus.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="minus"><b><i class="bi bi-exclamation-triangle-fill"></i> Zayıf yanı</b><ul>${A.minus.map(x=>`<li>${x}</li>`).join('')||'<li>—</li>'}</ul></div></div><div class="small mt-1"><i class="bi bi-trophy"></i> ${A.where}</div>`;}
+ if(st.k==='quiz'){const q=st.q,ans=L.quiz;body=`<div class="les-t"><b>${q.q}</b></div><div class="les-q">${q.o.map((o,j)=>`<button data-qa="${j}" class="${ans!=null?(j===q.a?'ok':j===ans?'no':''):''}"${ans!=null?' disabled':''}>${o}</button>`).join('')}</div>${ans!=null?`<div class="les-exp ${ans===q.a?'ok':'no'}">${ans===q.a?'✓ Doğru!':'✗ Tam değil.'} ${q.e}</div>`:''}`;}
+ const waitUser=st.k==='pm'||st.k==='quiz'||st.k==='end';
+ $('#lesCard').innerHTML=`<div class="les-top"><span class="les-badge"><i class="bi bi-mortarboard-fill"></i> Ders: ${escH(ALGO[L.algo].n)}</span><span class="les-n">${L.i+1}/${n}</span><button class="les-x" data-les="x" title="Dersten çık"><i class="bi bi-x-lg"></i></button></div>
+  <div class="les-bar"><span style="width:${(L.i+1)/n*100}%"></span></div><div class="les-h">${st.h||''}</div>${body}
+  <div class="les-ctl"><button data-les="prev" title="Geri"${L.i?'':' disabled'}><i class="bi bi-skip-start-fill"></i></button>
+   ${waitUser?'':`<button data-les="play" title="${L.play?'Duraklat':'Oynat'}"><i class="bi ${L.play?'bi-pause-fill':'bi-play-fill'}"></i></button>`}
+   <button data-les="next" class="nx"${st.k==='quiz'&&L.quiz==null?' disabled':''}>${st.k==='end'?'<i class="bi bi-check-lg"></i> Kendim deneyeceğim':st.k==='run'&&running?'Atla':'İleri'} <i class="bi bi-skip-end-fill"></i></button>
+   <select data-les="spd" aria-label="Animasyon hızı">${LSPD.map(([t],j)=>`<option value="${j}"${j===L.spd?' selected':''}>${t}</option>`).join('')}</select></div>`;if(renderLes.h!==$('#lesCard').offsetHeight){renderLes.h=$('#lesCard').offsetHeight;requestAnimationFrame(sizeCanvas);}}
+async function flyBlock(st){const els=$$('#root .blk'),el=els[st.i];if(!el)return;el.scrollIntoView({block:'nearest'});el.classList.add('les-new');
+ const pi=$(`#palette [data-type="${st.type}"]`),tr=el.querySelector(':scope>.blk-head')||el,rb=tr.getBoundingClientRect();if(!pi)return;const ra=pi.getBoundingClientRect();
+ const g=pi.cloneNode(true);g.className+=' fly-blk';Object.assign(g.style,{left:ra.left+'px',top:ra.top+'px',width:ra.width+'px'});document.body.append(g);el.style.opacity='.15';
+ const d=850/LSPD[LES.spd][1];try{await g.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${(rb.left-ra.left)*.5}px,${(rb.top-ra.top)*.5-40}px) scale(1.15)`,offset:.55},{transform:`translate(${rb.left-ra.left}px,${rb.top-ra.top}px) scale(1)`}],{duration:d,easing:'cubic-bezier(.4,.1,.3,1)'}).finished;}catch(_){}
+ g.remove();el.style.opacity='';sfx.add();}
+async function lesGo(i){if(!LES)return;const L=LES,tok=++L.tok;if(running){stopFlag=true;stepNext();for(let w=0;w<80&&running;w++)await sleep(50);}if(!LES||tok!==L.tok)return;
+ L.i=clamp(i,0,L.steps.length-1);const st=L.steps[L.i];if(st.k!=='quiz')L.quiz=null;
+ {const D=LESSON[L.algo],c={...D.cfg};L.steps.slice(0,L.i+1).forEach(x=>{if(x.k==='set')Object.assign(c,x.cfg);});const ch=c.know!==L.cfg.know;L.cfg=c;if(ch||st.k==='set')newLabMaze();else if(st.k==='run'||st.k==='add'&&st.i===0)labResetRound();}
+ loadProgram(st.snap);updateInfo(parse(root));renderLes(st);
+ if(st.k==='add')await flyBlock(st);
+ if(!LES||tok!==L.tok)return;
+ if(st.k==='run'){speed=L.spd===0?0:L.spd===2?2:1;$$('.speed-group button').forEach(x=>x.classList.toggle('on',+x.dataset.s===speed));LDEMO=true;stopFlag=false;
+  const done=new Promise(r=>L.runRes=r);runProgram();renderLes(st);const res=await done;LDEMO=false;if(!LES||tok!==L.tok)return;
+  if(res&&res.type==='labwin')sfx.star();renderLes(st);}
+ if(st.k==='pm'||st.k==='quiz'||st.k==='end')return;
+ if(!L.play)return;await sleep(lesDur(st)/LSPD[L.spd][1]);if(LES&&tok===L.tok&&L.play)lesGo(L.i+1);}
+$('#lesCard').addEventListener('click',e=>{if(!LES)return;const b=e.target.closest('[data-les],[data-qa]');if(!b)return;sfx.click();
+ if(b.dataset.qa!=null){LES.quiz=+b.dataset.qa;const q=LES.steps[LES.i].q;if(LES.quiz===q.a)sfx.star();else sfx.err();renderLes(LES.steps[LES.i]);return;}
+ const a=b.dataset.les;if(a==='x')return endLesson(false);
+ if(a==='prev')return lesGo(LES.i-1);
+ if(a==='next'){if(LES.steps[LES.i].k==='end')return endLesson(true);return lesGo(LES.i+1);}
+ if(a==='play'){LES.play=!LES.play;if(LES.play)lesGo(LES.i);else{LES.tok++;renderLes(LES.steps[LES.i]);}}});
+$('#lesCard').addEventListener('change',e=>{if(!LES||e.target.dataset.les!=='spd')return;LES.spd=+e.target.value;P.settings.lspd=LES.spd;save();});
+$('#algoLesson').onclick=()=>{algoModal.hide();const k=algoSel;if(screen==='game'&&mode==='lab'&&(LL().algo===k||(k==='ada'&&LL().id==='ada'))){setTimeout(()=>startLesson(k),350);return;}
+ const i=LABR.findIndex(l=>k==='ada'?l.id==='ada':l.algo===k&&!l.choose);if(i<0)return;openGame('lab',i,{noAlgo:1});setTimeout(()=>startLesson(k),700);};
+function renderLesRow(st){const ks=['rastgele','sagel','solel','ada','kisaltma','isaret','flood'];
+ $('#lesRow').innerHTML=ks.map((k,j)=>{const A=ALGO[k],done=st.lessons&&st.lessons[k];return `<button class="les-chip${done?' done':''}" data-lk="${k}" style="--ac:${A.c}"><span class="lc-n">${done?'<i class="bi bi-check-lg"></i>':j+1}</span><i class="bi ${A.ic}"></i> ${A.n}</button>`;}).join('');}
+$('#lesRow').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b)return;if(!S()){openProfiles();return;}sfx.click();algoSel=b.dataset.lk;$('#algoLesson').click();});
+
+/* ================= Karar zamanı ================= */
+const chooseModal=new bootstrap.Modal('#chooseModal');
+function openChoose(){const L=LL(),C=L.choose;$('#chTitle').textContent=L.title;$('#chSit').innerHTML=C.sit.map(([ic,t])=>`<li><i class="bi ${ic}"></i><span>${t}</span></li>`).join('');
+ $('#chOpts').innerHTML=C.opts.map(k=>{const A=ALGO[k];return `<button class="ch-opt${LS.choice===k?' on':''}" data-ch="${k}" style="--ac:${A.c}"><span class="ch-ic"><i class="bi ${A.ic}"></i></span><span class="flex-grow-1 text-start"><b>${A.n}</b><small class="d-block"><span class="text-success">+</span> ${A.plus[0]}</small><small class="d-block"><span class="text-danger">−</span> ${A.minus[0]||'—'}</small></span></button>`;}).join('');
+ chFeedback();chooseModal.show();}
+function chFeedback(){const L=LL(),C=L.choose,k=LS.choice;const box=$('#chFb');if(!k){box.innerHTML='<span class="text-body-secondary">Durumu oku, sonra bir algoritma seç.</span>';$('#chGo').disabled=true;return;}
+ const good=C.good.includes(k);box.innerHTML=`<div class="ch-fb ${good?'ok':'no'}"><b>${good?'✓ İyi seçim!':'✗ Bu seçim riskli.'}</b> ${C.fb[k]}</div>`;$('#chGo').disabled=false;$('#chGo').innerHTML=good?'<i class="bi bi-play-fill"></i> Bu algoritmayla başla':'<i class="bi bi-exclamation-triangle"></i> Yine de dene';}
+$('#chOpts').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b)return;sfx.click();LS.choice=b.dataset.ch;if(LS.firstGood==null)LS.firstGood=LL().choose.good.includes(LS.choice);$$('#chOpts .ch-opt').forEach(x=>x.classList.toggle('on',x===b));chFeedback();});
+$('#chGo').onclick=()=>{chooseModal.hide();sfx.click();renderLabCard();const A=ALGO[LS.choice];setStatus('info',`Seçimin: <b>${escH(A.n)}</b>. Şimdi bu algoritmayı bloklarla yaz ve Çalıştır’a bas. Kuralları unuttuysan <b>Algoritma</b> düğmesine bak.`);};
+$('#chLearn').onclick=()=>{chooseModal.hide();setTimeout(()=>openAlgo(LS.choice||'sagel'),350);};
 
 /* ================= Init ================= */
 applyPanel();applyTheme();applyScale();applyVol();refreshWho();if(S())checkBadges(true);renderHome();window.__blokkodReady=true;
