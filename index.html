@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="tr" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6366f1">
+<title>BlokKod Atölyesi</title>
+<meta name="claude:search" content="Ortaokul öğrencileri için blok tabanlı kodlama uygulaması. Bloklarla robotu labirentte bayrağa götürüp yıldız toplarken sıralama, döngü, iç içe döngü ve koşul öğrenilir; kaplumbağa ile geometrik şekiller çizilir. Kod paneli sahnenin içinde, saydamlığı ayarlanır; 2B ve 3B sahne, seçilebilir karakterler, puan, ipucu, öğretmen paneli, sertifika ve 10 tema vardır. Scratch ve Code.org benzeri, tablet ve telefon uyumlu.">
+<meta name="description" content="BlokKod Atölyesi: Blok tabanlı kodlama ile robot görevleri ve kaplumbağa çizimleri. 2B/3B sahne, öğretmen paneli, puan ve sertifika.">
+<link href="lib/bootstrap/bootstrap.min.css" rel="stylesheet">
+<link href="lib/bootstrap-icons/bootstrap-icons.min.css" rel="stylesheet">
+<link href="lib/nunito/nunito.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+<script>window.addEventListener("error",function(e){window.__blokkodErr=(e.message||"")+(e.filename?" ("+e.filename.split("/").pop()+":"+e.lineno+")":"");});</script>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="toast-box" id="toastBox" aria-live="polite"></div>
+
+<nav class="app-nav">
+ <div class="container-xxl d-flex align-items-center gap-2 py-2">
+  <button class="icon-btn d-none" id="btnBack" aria-label="Geri"><i class="bi bi-chevron-left"></i></button>
+  <div class="d-flex align-items-center gap-2" role="button" id="brand">
+   <div class="brand-logo"><i class="bi bi-puzzle-fill"></i></div>
+   <div class="brand-name">BlokKod Atölyesi<small>Blok blok kodlamayı öğren</small></div>
+  </div>
+  <span class="tbadge d-none" id="tBadge"><i class="bi bi-mortarboard-fill"></i><span class="t"> Öğretmen</span></span>
+  <div class="ms-auto d-flex gap-2 align-items-center">
+   <button class="who" id="btnWho"><span class="avatar" id="whoAv">?</span><span><span class="nm" id="whoName">Öğrenci</span><span class="pt" id="whoPts">0 puan</span></span></button>
+   <button class="icon-btn" id="btnMute" aria-label="Ses"><i class="bi bi-volume-up-fill"></i></button>
+   <button class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#settings" aria-label="Ayarlar"><i class="bi bi-sliders"></i></button>
+  </div>
+ </div>
+</nav>
+
+<!-- HOME -->
+<section id="screen-home">
+ <div class="container-xxl py-3 pb-5">
+  <div class="hero d-flex align-items-center gap-3">
+   <div class="flex-grow-1" style="position:relative;z-index:1">
+    <span class="badge rounded-pill bg-white fw-bold mb-2" style="color:var(--a1)"><i class="bi bi-stars"></i> <span id="hello">Merhaba!</span></span>
+    <h1 class="mb-1">Robotu yönet, kaplumbağayla çiz!</h1>
+    <p class="mb-3 opacity-75">Blokları sırala, döngü ve koşulları keşfet. Tüm görevleri bitir, sertifikanı al.</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+     <span class="hero-stat"><i class="bi bi-coin"></i> <span id="hPts">0</span> puan</span>
+     <span class="hero-stat"><i class="bi bi-star-fill text-warning"></i> <span id="hStars">0</span></span>
+     <span class="hero-stat"><i class="bi bi-flag-fill"></i> <span id="hDone">0 / 16</span> görev</span>
+     <a class="hero-stat text-decoration-none" href="#badgeSec" id="hBadgeLink"><i class="bi bi-award-fill"></i> <span id="hBadges">0</span> rozet</a>
+    </div>
+    <div class="progress mb-3" style="max-width:420px"><div class="progress-bar" id="totalBar" style="width:0%"></div></div>
+    <div class="d-flex flex-wrap gap-2">
+     <button class="btn-hero" id="btnAbout"><i class="bi bi-info-circle-fill"></i> Etkinlik hakkında</button>
+     <button class="btn-hero alt" id="btnHeroChar"><i class="bi bi-person-bounding-box"></i> Karakterim</button>
+     <button class="btn-hero alt d-none" id="btnMyCert"><i class="bi bi-award-fill"></i> Sertifikam</button>
+    </div>
+   </div>
+   <svg class="hero-robot" viewBox="0 0 120 130" aria-hidden="true">
+    <line x1="60" y1="8" x2="60" y2="26" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="8" r="7" fill="#fde047"/>
+    <rect x="18" y="26" width="84" height="66" rx="20" fill="#fff"/><rect x="30" y="40" width="60" height="34" rx="12" fill="#312e81"/>
+    <circle cx="47" cy="57" r="7" fill="#7dd3fc"/><circle cx="73" cy="57" r="7" fill="#7dd3fc"/>
+    <rect x="34" y="98" width="52" height="22" rx="10" fill="#fff" opacity=".9"/><circle cx="8" cy="60" r="8" fill="#fff" opacity=".8"/><circle cx="112" cy="60" r="8" fill="#fff" opacity=".8"/>
+   </svg>
+  </div>
+  <div id="dailyCard"></div>
+  <div class="section-title"><i class="bi bi-robot" style="background:var(--a1)"></i><div><h4 class="m-0">Robot Görevleri</h4><div class="small text-body-secondary">Robotu bayrağa ulaştır, yıldızları topla</div></div></div>
+  <div id="loadErr" class="alert alert-danger fw-bold" style="display:none"></div>
+  <div class="row g-3" id="levelGrid"><div class="col-12 text-body-secondary">Bölümler yükleniyor…</div></div>
+  <div class="section-title"><i class="bi bi-pencil-square" style="background:#0ea5e9"></i><div><h4 class="m-0">Kendi Labirentini Tasarla</h4><div class="small text-body-secondary">Labirent yap, kodunu arkadaşına gönder; arkadaşının labirentini sen çöz</div></div></div>
+  <div class="glass lab-home mb-2">
+   <div class="d-flex flex-wrap gap-2">
+    <button class="btn-run" id="btnLabNew"><i class="bi bi-plus-lg"></i> Yeni labirent tasarla</button>
+    <button class="btn-soft" id="btnLabCode"><i class="bi bi-qr-code-scan"></i> Arkadaşımın kodunu gir</button>
+   </div>
+   <div class="lab-list mt-2" id="labList"></div>
+  </div>
+  <div class="section-title"><i class="bi bi-brush-fill" style="background:var(--a3)"></i><div><h4 class="m-0">Kaplumbağa ile Çizim</h4><div class="small text-body-secondary">Açıları ve döngüleri kullanarak şekiller çiz</div></div></div>
+  <div class="row g-3" id="drawGrid"></div>
+  <div class="section-title"><i class="bi bi-cpu-fill" style="background:#0d9488"></i><div><h4 class="m-0">Robotik Atölyesi</h4><div class="small text-body-secondary">Karta LED, fan, buzzer, anahtar ve sensör bağla; Arduino gibi kodla</div></div></div>
+  <div class="row g-3" id="roboGrid"></div>
+  <div class="section-title"><i class="bi bi-car-front-fill" style="background:#b91c1c"></i><div><h4 class="m-0">Araç Kitleri</h4><div class="small text-body-secondary">Kiti araca tak, sensörlerle programla: Basit Kit araba → Orta Kit model uçak → Uzman Kit drone → Uzman+ Kit SİHA / İHA</div></div></div>
+  <div class="small fw-bold text-body-secondary mb-2"><i class="bi bi-mortarboard-fill"></i> Önce dersleri izle, sonra görevleri dene</div>
+  <div class="row g-3 mb-3" id="dersGrid"></div>
+  <div class="row g-3" id="aracGrid"></div>
+  <div class="section-title"><i class="bi bi-diagram-3-fill" style="background:#0d9488"></i><div class="flex-grow-1"><h4 class="m-0">Labirent Çözen Robot</h4><div class="small text-body-secondary">Gerçek robotların kullandığı algoritmaları adım adım öğren: duvar takibinden Micromouse’a</div></div></div>
+  <div class="d-flex flex-wrap gap-2 mb-3"><button class="btn-soft" id="btnAlgoLib"><i class="bi bi-book-half"></i> Algoritma Kartları</button><button class="btn-soft" id="btnQuiz"><i class="bi bi-patch-question-fill" style="color:#4f46e5"></i> Algoritma Sınavı</button><button class="btn-soft" id="btnWs"><i class="bi bi-printer-fill" style="color:#dc2626"></i> Çalışma Kâğıtları (PDF)</button></div>
+  <div class="les-row-wrap glass mb-3"><div class="small fw-bold mb-2"><i class="bi bi-mortarboard-fill" style="color:#0d9488"></i> Önce adım adım dersleri izle: kod blok blok yazılır, her bloğun nedeni anlatılır</div><div class="les-row" id="lesRow"></div></div>
+  <div class="row g-3 mb-2" id="algoGrid"></div>
+  <div class="section-title"><i class="bi bi-hand-index-thumb-fill" style="background:#ea580c"></i><div class="flex-grow-1"><h4 class="m-0">Robot El</h4><div class="small text-body-secondary">6 eklemli robotik kolu aşama aşama kontrol etmeyi öğren: eklem açıları → al-bırak → döngü ve renk sensörü → koordinatla (ters kinematik) kontrol</div></div></div>
+  <div class="les-row-wrap glass mb-3"><div class="small fw-bold mb-2"><i class="bi bi-mortarboard-fill" style="color:#ea580c"></i> Önce adım adım dersleri izle: kolun her hareketi blok blok anlatılır</div><div class="les-row" id="armLesRow"></div></div>
+  <div class="row g-3 mb-2" id="armGrid"></div>
+  <div class="section-title" id="badgeSec"><i class="bi bi-award-fill" style="background:#d97706"></i><div><h4 class="m-0">Rozetlerim</h4><div class="small text-body-secondary">Görevleri farklı yollarla tamamla, rozetleri topla</div></div></div>
+  <div class="badge-grid" id="badgeGrid"></div>
+  <div class="text-center mt-5"><button class="btn btn-link fw-bold text-body-secondary" id="btnTeacherLink"><i class="bi bi-mortarboard"></i> Öğretmen girişi</button></div>
+ </div>
+</section>
+
+<!-- GAME -->
+<section id="screen-game" class="d-none">
+ <div class="arena" id="arena">
+  <div class="stage-wrap" id="stageWrap">
+   <canvas id="stage" class="stage-canvas"></canvas>
+   <canvas id="stage3d" class="stage-canvas d-none"></canvas>
+  </div>
+
+  <div class="hud-top" id="hudTop">
+   <div class="hud-card">
+    <div class="lvl-num" id="gNum">1</div>
+    <div class="hud-title" role="button" id="hudTitle"><div class="d-flex align-items-center gap-2"><h5 id="gTitle">Görev</h5><span class="ck-badge d-none" id="ckBadge">0/0</span><i class="bi bi-chevron-down hud-more"></i></div><div class="hud-desc" id="gDesc"></div></div>
+   </div>
+   <div class="hud-tools">
+    <div class="seg" id="viewSeg"><button data-v="2" class="on">2B</button><button data-v="3">3B</button></div>
+    <button class="hud-btn d-none" id="btnCam" title="Kamera açısı"><i class="bi bi-camera-reels-fill"></i><span class="lbl">Kamera</span></button>
+    <button class="hud-btn" id="btnCenter" title="Sahneyi ortala ve yakınlaştırmayı sıfırla"><i class="bi bi-bullseye"></i><span class="lbl">Ortala</span></button>
+    <button class="hud-btn lab-tool" id="btnAlgo" title="Algoritmanın anlatımı"><i class="bi bi-book-half"></i><span class="lbl">Algoritma</span></button>
+    <button class="hud-btn arm-tool" id="btnArmLesson" title="Bu görevin dersi"><i class="bi bi-mortarboard-fill"></i><span class="lbl">Ders</span></button>
+    <button class="hud-btn lab-tool" id="btnLabNewMaze" title="Yeni labirent oluştur"><i class="bi bi-shuffle"></i><span class="lbl">Yeni</span></button>
+    <button class="hud-btn line-tool" id="btnLineDraw" title="Çizgi çiz"><i class="bi bi-pencil-fill"></i><span class="lbl">Çiz</span></button>
+    <button class="hud-btn line-tool" id="btnLineClear" title="Çizgiyi sil"><i class="bi bi-eraser-fill"></i><span class="lbl">Sil</span></button>
+    <button class="hud-btn" id="btnSerial" title="Seri ekran"><i class="bi bi-terminal"></i><span class="lbl">Seri ekran</span></button>
+    <button class="hud-btn" id="btnChar" title="Karakter seç"><i class="bi bi-person-bounding-box"></i><span class="lbl">Karakter</span></button>
+    <button class="btn-hint" id="btnHint"><i class="bi bi-lightbulb-fill"></i> <span id="hintLbl">İpucu</span></button>
+   </div>
+  </div>
+
+  <div class="hud-bottom" id="hudBottom">
+   <div class="ders-card-ov" id="dersCard"></div>
+   <div class="d-flex flex-wrap gap-1" id="infoChips"></div>
+   <div class="serial-box d-none auto" id="serialBox"><div class="sb-head"><i class="bi bi-terminal"></i> Seri ekran <button id="serialClose" aria-label="Kapat"><i class="bi bi-x-lg"></i></button></div><pre id="serialOut"></pre></div>
+   <div class="env-card d-none" id="envCard"></div>
+   <div class="env-card telem d-none" id="telemCard"></div>
+   <div class="les-card d-none" id="lesCard" aria-live="polite"></div>
+   <div class="env-card telem lab-card d-none" id="labCard"></div>
+   <div class="arm-pad glass d-none" id="armPad"></div>
+   <div class="env-card telem lab-card arm-card d-none" id="armCard"></div>
+   <div class="status" id="status"><i class="bi bi-info-circle-fill"></i><span>Hazır!</span></div>
+  </div>
+
+  <div class="fail-bubble d-none" id="failBubble" role="alert">
+   <div class="fb-ic"><i class="bi bi-chat-heart-fill"></i></div>
+   <div class="fb-body"><b id="fbTitle">Hmm…</b><div id="fbText"></div>
+    <div class="fb-btns"><button class="btn-soft" id="fbStep"><i class="bi bi-skip-end-fill"></i> Adım adım izle</button><button class="btn-run" id="fbOk">Tamam</button></div></div>
+  </div>
+
+  <aside class="code-panel" id="codePanel" aria-label="Kod paneli">
+   <div class="cp-resize" id="cpResize" title="Paneli genişlet / daralt"><span></span></div>
+   <div class="cp-head">
+    <span class="cp-title"><i class="bi bi-code-square"></i> Kod</span>
+    <span class="cp-count" id="cpCount"></span>
+    <label class="cp-op" title="Saydamlık"><i class="bi bi-transparency"></i><input type="range" id="cpOp" min="15" max="100" aria-label="Panel saydamlığı"></label>
+    <button class="cp-ic" id="cpFade" title="Çalışırken saydamlaş"><i class="bi bi-magic"></i></button>
+    <button class="cp-ic" id="btnCode" title="Kodu gör"><i class="bi bi-braces"></i></button>
+    <button class="cp-ic text-danger" id="btnClear" title="Temizle"><i class="bi bi-trash3"></i></button>
+    <button class="cp-ic" id="cpDock" title="Panelin yerini değiştir (sağ / alt / sol)"><i class="bi bi-layout-sidebar-reverse"></i></button>
+    <button class="cp-ic" id="cpClose" title="Paneli gizle"><i class="bi bi-chevron-double-right"></i></button>
+   </div>
+   <div class="cp-tabs" id="cpTabs"><button data-tab="devre"><i class="bi bi-cpu"></i> Devre</button><button data-tab="kod" class="on"><i class="bi bi-puzzle"></i> Kod</button></div>
+   <div class="devre-pane" id="devrePane">
+    <div class="led-colors" id="ledColors"></div>
+    <div class="parts-lib" id="partsLib"></div>
+    <div class="small fw-bold mt-2 mb-1">Karttaki parçalar</div>
+    <div id="partsList"></div>
+    <div class="small text-body-secondary mt-2"><i class="bi bi-info-circle"></i> Pini listeden seçebilir ya da sahnedeki parçanın ucundaki noktayı karttaki pine sürükleyebilirsin. GND (toprak) bağlantıları otomatik yapılır. Parçaları sürükleyerek yerini değiştir.</div>
+   </div>
+   <div class="montaj-pane" id="montajPane">
+    <div class="d-flex align-items-center gap-2 mb-1"><b id="mjVeh">Araç</b><span class="small text-body-secondary">Kiti araca tak, sonra parçaları kite bağla. Takılı parçaya dokunursan sökülür.</span></div>
+    <canvas id="mjCanvas" aria-label="Araç montaj şeması"></canvas>
+    <div class="small fw-bold mt-2 mb-1">1. Kiti araca tak</div><div class="mj-tray" id="mjKits"></div>
+    <div class="small fw-bold mt-2 mb-1">2. Motorları ve sensörleri kite bağla</div><div class="mj-tray" id="mjParts"></div>
+   </div>
+   <div class="palette" id="palette"></div>
+   <div class="cp-target"><span class="target-pill" id="targetPill">Ekleme yeri: Ana program</span><button class="btn btn-sm btn-outline-primary rounded-pill fw-bold d-none py-0" id="btnUp"><i class="bi bi-arrow-up"></i> Üst seviye</button><div class="bz" title="Blokları büyüt / küçült"><button id="bzDown" aria-label="Blokları küçült"><i class="bi bi-zoom-out"></i></button><span id="bzVal" role="button" title="Otomatik boyuta dön">100%</span><button id="bzUp" aria-label="Blokları büyüt"><i class="bi bi-zoom-in"></i></button></div></div>
+   <div class="cp-scroll" id="cpScroll">
+    <div class="ws" id="ws"><div class="hat"><i class="bi bi-play-circle-fill"></i> Başlarken</div><div class="slot root active" id="root"></div></div>
+    <pre class="code d-none" id="codeView"></pre>
+   </div>
+   <div class="cp-foot">
+    <div class="speed-group" role="group" aria-label="Hız">
+     <button data-s="0" title="Yavaş"><i class="bi bi-hourglass-split"></i></button>
+     <button data-s="1" class="on" title="Normal"><i class="bi bi-speedometer2"></i></button>
+     <button data-s="2" title="Hızlı"><i class="bi bi-lightning-charge-fill"></i></button>
+    </div>
+    <button class="btn-soft" id="btnStep" title="Adım adım çalıştır: her basışta bir blok"><i class="bi bi-skip-end-fill"></i></button>
+    <button class="btn-soft" id="btnReset" title="Başa al"><i class="bi bi-arrow-counterclockwise"></i></button>
+    <button class="btn-soft btn-stop" id="btnStop" disabled title="Durdur"><i class="bi bi-stop-fill"></i></button>
+    <button class="btn-run" id="btnRun"><i class="bi bi-play-fill"></i> <span class="lbl">Çalıştır</span></button>
+   </div>
+  </aside>
+
+  <div class="cp-mini d-none" id="cpMini">
+   <button class="btn-soft" id="cpOpen"><i class="bi bi-chevron-double-left"></i> Kod</button>
+   <button class="btn-soft btn-stop" id="btnStop2" disabled><i class="bi bi-stop-fill"></i></button>
+   <button class="btn-run" id="btnRun2"><i class="bi bi-play-fill"></i></button>
+  </div>
+ </div>
+</section>
+
+<!-- TEACHER -->
+<section id="screen-teacher" class="d-none">
+ <div class="container-xxl py-3 pb-5">
+  <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+   <h3 class="m-0"><i class="bi bi-mortarboard-fill" style="color:var(--a1)"></i> Öğretmen Paneli</h3>
+   <div class="ms-auto d-flex gap-2 flex-wrap">
+    <button class="btn-soft" id="tPlay"><i class="bi bi-grid-fill"></i> Görevleri aç</button>
+    <button class="btn-soft btn-stop" id="tLogout"><i class="bi bi-box-arrow-right"></i> Çıkış</button>
+   </div>
+  </div>
+  <div class="row g-3">
+   <div class="col-lg-4">
+    <div class="glass p-3 mb-3">
+     <h6><i class="bi bi-building"></i> Sertifika bilgileri</h6>
+     <label class="form-label small fw-bold mt-1" for="tSchool">Okul adı</label><input class="form-control" id="tSchool" maxlength="80" placeholder="Örn. Atatürk Ortaokulu">
+     <label class="form-label small fw-bold mt-2" for="tName">Öğretmen adı</label><input class="form-control" id="tName" maxlength="60" placeholder="Bilişim Teknolojileri Öğretmeni">
+    </div>
+    <div class="glass p-3 mb-3">
+     <h6><i class="bi bi-award-fill text-warning"></i> Sertifika ver</h6>
+     <form id="tCertForm">
+      <label class="form-label small fw-bold" for="tCertName">Öğrencinin adı soyadı</label>
+      <input class="form-control mb-2" id="tCertName" list="stuList" maxlength="50" required placeholder="Ad Soyad">
+      <datalist id="stuList"></datalist>
+      <label class="form-label small fw-bold" for="tCertType">Sertifika türü</label>
+      <select class="form-select mb-3" id="tCertType"><option value="basari">Başarı Sertifikası</option><option value="ustun">Üstün Başarı Sertifikası</option><option value="katilim">Katılım Belgesi</option></select>
+      <button class="btn-run w-100" type="submit"><i class="bi bi-award"></i> Sertifika oluştur</button>
+     </form>
+    </div>
+    <div class="glass p-3">
+     <h6><i class="bi bi-clock-history"></i> Verilen sertifikalar</h6>
+     <div id="tCertLog" class="small"></div>
+    </div>
+   </div>
+   <div class="col-lg-8">
+    <div class="glass p-3">
+     <div class="d-flex align-items-center flex-wrap gap-2 mb-3">
+      <h6 class="m-0"><i class="bi bi-people-fill"></i> Öğrenciler <span class="badge text-bg-secondary rounded-pill" id="tCount">0</span></h6>
+      <form class="ms-auto d-flex gap-2" id="tAddForm"><input class="form-control" id="tAddName" maxlength="40" placeholder="Yeni öğrenci adı" required style="max-width:200px"><button class="btn-soft" type="submit"><i class="bi bi-person-plus-fill"></i></button></form>
+     </div>
+     <div class="row g-2" id="tStudents"></div>
+    </div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- Settings -->
+<div class="offcanvas offcanvas-end" tabindex="-1" id="settings" aria-labelledby="setTitle">
+ <div class="offcanvas-header"><h5 class="offcanvas-title" id="setTitle"><i class="bi bi-sliders"></i> Ayarlar</h5><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Kapat"></button></div>
+ <div class="offcanvas-body">
+  <h6 class="fw-bold">Tema</h6>
+  <div class="theme-grid mb-4" id="themeGrid"></div>
+  <h6 class="fw-bold">Yazı boyutu</h6>
+  <div class="ctrl-row mb-3"><button class="btn btn-outline-secondary" id="fsDown" aria-label="Yazıyı küçült">A−</button><span class="v" id="fsVal">100%</span><button class="btn btn-outline-secondary" id="fsUp" aria-label="Yazıyı büyüt">A+</button></div>
+  <h6 class="fw-bold">Ekran ölçeği</h6>
+  <div class="ctrl-row mb-4"><button class="btn btn-outline-secondary" id="zDown" aria-label="Küçült"><i class="bi bi-zoom-out"></i></button><span class="v" id="zVal">100%</span><button class="btn btn-outline-secondary" id="zUp" aria-label="Büyüt"><i class="bi bi-zoom-in"></i></button><button class="btn btn-outline-secondary" id="zReset" aria-label="Sıfırla"><i class="bi bi-arrow-counterclockwise"></i></button></div>
+  <h6 class="fw-bold">Ses</h6>
+  <div class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="sOn"><label class="form-check-label fw-bold" for="sOn">Ses efektleri açık</label></div>
+  <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-volume-down"></i><input type="range" class="form-range" id="sVol" min="0" max="100"><i class="bi bi-volume-up"></i><span class="fw-bold small" id="sVolV" style="min-width:40px">70%</span></div>
+  <div class="form-check form-switch mb-4"><input class="form-check-input" type="checkbox" id="sMusic"><label class="form-check-label fw-bold" for="sMusic">Arka plan müziği</label></div>
+  <h6 class="fw-bold">Sahne görünümü</h6>
+  <div class="btn-group mb-4 w-100" id="viewSeg2"><button class="btn btn-outline-primary fw-bold" data-v="2">2 Boyutlu</button><button class="btn btn-outline-primary fw-bold" data-v="3">3 Boyutlu</button></div>
+  <div class="d-grid gap-2">
+   <button class="btn-soft" id="sChar"><i class="bi bi-person-bounding-box"></i> Karakter seç</button>
+   <button class="btn-soft" id="sAbout"><i class="bi bi-info-circle"></i> Etkinlik hakkında</button>
+   <button class="btn-soft" id="sSwitch"><i class="bi bi-person-badge"></i> Öğrenci değiştir</button>
+   <button class="btn-soft" id="sTeacher"><i class="bi bi-mortarboard"></i> <span id="sTeacherLbl">Öğretmen girişi</span></button>
+  </div>
+ </div>
+</div>
+
+
+<!-- Character -->
+<div class="modal fade" id="charModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h4 class="modal-title"><i class="bi bi-person-bounding-box" style="color:var(--a1)"></i> Karakterini seç</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body"><div class="char-grid" id="charGrid"></div><p class="small text-body-secondary mt-3 mb-0">Seçtiğin karakter robot görevlerinde ve çizim sahnesinde, 2B ve 3B görünümde kullanılır.</p></div>
+</div></div></div>
+
+<!-- Win -->
+<div class="modal fade" id="winModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-2 text-center"><div class="modal-body">
+ <div class="win-stars mb-1" id="winStars"></div><h3 id="winTitle">Harika!</h3><div class="win-pts mb-2" id="winPts"></div>
+ <p class="text-body-secondary mb-2" id="winText"></p><div id="winExtra" class="mb-3"></div>
+ <div class="d-flex gap-2 justify-content-center flex-wrap">
+  <button class="btn-soft" data-bs-dismiss="modal"><i class="bi bi-arrow-repeat"></i> Tekrar dene</button>
+  <button class="btn-soft" id="winHome"><i class="bi bi-grid-fill"></i> Görevler</button>
+  <button class="btn-run" id="winNext">Sonraki <i class="bi bi-arrow-right"></i></button>
+  <button class="btn-run d-none" id="winLab"><i class="bi bi-share-fill"></i> Tasarıma dön ve paylaş</button>
+  <button class="btn-run d-none" id="winCert"><i class="bi bi-award-fill"></i> Sertifikanı al</button>
+ </div>
+</div></div></div></div>
+
+<!-- Algoritma kartı -->
+<div class="modal fade" id="algoModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-book-half"></i> Algoritma Kartları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2"><div class="algo-nav" id="algoNav"></div><div id="algoBody"></div></div>
+ <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" data-bs-dismiss="modal">Kapat</button><button class="btn-soft" id="algoDemo"><i class="bi bi-play-circle"></i> Hızlı izle</button><button class="btn-run" id="algoLesson"><i class="bi bi-mortarboard-fill"></i> Adım adım ders</button></div>
+</div></div></div>
+
+<!-- Algoritma sınavı -->
+<div class="modal fade" id="quizModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-patch-question-fill" style="color:#4f46e5"></i> Algoritma Sınavı</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2" id="quizBody"></div>
+</div></div></div>
+<!-- Çalışma kâğıtları -->
+<div class="modal fade" id="wsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-printer-fill" style="color:#dc2626"></i> Çalışma Kâğıtları</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2"><p class="small text-body-secondary">Her algoritma için yazdırılabilir A4 etkinlik sayfası. Öğrenciler labirenti kâğıt üzerinde kalemle çözer. İkinci sayfa öğretmen için cevap anahtarıdır.</p><div id="wsList"></div><div class="small fw-bold mt-2" id="wsNote"></div></div>
+</div></div></div>
+
+<!-- Karar zamanı -->
+<div class="modal fade" id="chooseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h5 class="modal-title"><i class="bi bi-signpost-split-fill" style="color:#0d9488"></i> Karar zamanı: <span id="chTitle"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2">
+  <div class="ch-sit"><div class="small fw-bold text-uppercase opacity-75 mb-1">Durum</div><ul id="chSit"></ul></div>
+  <div class="small fw-bold text-uppercase opacity-75 mt-3 mb-2">Hangi algoritmayı kullanırsın?</div>
+  <div class="ch-opts" id="chOpts"></div>
+  <div class="mt-2" id="chFb"></div>
+ </div>
+ <div class="modal-footer border-0 pt-0 gap-2"><button class="btn-soft" id="chLearn"><i class="bi bi-book-half"></i> Algoritma kartları</button><button class="btn-run" id="chGo" disabled><i class="bi bi-play-fill"></i> Başla</button></div>
+</div></div></div>
+
+<!-- Labirent tasarla -->
+<div class="modal fade" id="labModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-fullscreen-sm-down"><div class="modal-content p-1">
+ <div class="modal-header border-0 pb-0"><h4 class="modal-title"><i class="bi bi-pencil-square" style="color:#0ea5e9"></i> Labirent Tasarla</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-2">
+  <div class="lab-row"><input class="form-control fw-bold" id="labName" maxlength="28" placeholder="Labirentin adı (ör. Ayşe’nin Labirenti)"></div>
+  <div class="lab-row d-flex flex-wrap gap-2 align-items-center">
+   <span class="lab-st"><b>Genişlik</b><button data-sz="c-">−</button><span id="labCols">6</span><button data-sz="c+">+</button></span>
+   <span class="lab-st"><b>Yükseklik</b><button data-sz="r-">−</button><span id="labRows">4</span><button data-sz="r+">+</button></span>
+   <select class="form-select form-select-sm w-auto fw-bold" id="labBlocks" aria-label="Kullanılacak bloklar"><option value="B">Bloklar: İleri ve dönüşler</option><option value="L">Bloklar: + Tekrarla</option><option value="A" selected>Bloklar: + Tekrarla, Eğer, Bayrağa kadar</option></select>
+  </div>
+  <div class="lab-tools" id="labTools">
+   <button data-t="#" class="on"><i class="bi bi-bricks"></i> Duvar</button><button data-t="."><i class="bi bi-eraser"></i> Yol</button><button data-t="S"><i class="bi bi-robot"></i> Robot</button><button data-t="G"><i class="bi bi-flag-fill"></i> Bayrak</button><button data-t="*"><i class="bi bi-star-fill"></i> Yıldız</button>
+  </div>
+  <div class="d-flex align-items-center gap-2 mb-2 small fw-bold"><span>Robotun baktığı yön:</span><div class="lab-dir" id="labDir"><button data-d="0" class="on">→</button><button data-d="1">↓</button><button data-d="2">←</button><button data-d="3">↑</button></div></div>
+  <div class="lab-grid-wrap"><div class="lab-grid" id="labGrid"></div></div>
+  <div class="lab-msg mt-2" id="labMsg"></div>
+  <div class="lab-share d-none mt-2" id="labShare">
+   <div class="small fw-bold mb-1"><i class="bi bi-send-fill"></i> Arkadaşına bu bağlantıyı ya da kodu gönder:</div>
+   <div class="input-group mb-2"><input class="form-control form-control-sm" id="labLink" readonly><button class="btn btn-sm btn-primary fw-bold" id="labCopyLink"><i class="bi bi-clipboard"></i> Kopyala</button></div>
+   <div class="input-group"><input class="form-control form-control-sm font-monospace" id="labCodeOut" readonly><button class="btn btn-sm btn-outline-primary fw-bold" id="labCopyCode"><i class="bi bi-clipboard"></i> Kod</button></div>
+   <button class="btn-soft mt-2 d-none" id="labNativeShare"><i class="bi bi-share-fill"></i> Paylaş (WhatsApp, e-posta…)</button>
+  </div>
+ </div>
+ <div class="modal-footer border-0 pt-0 flex-wrap gap-2">
+  <button class="btn-soft" id="labClear"><i class="bi bi-trash3"></i> Temizle</button>
+  <button class="btn-soft" id="labTest"><i class="bi bi-play-fill"></i> Kendin dene</button>
+  <button class="btn-run" id="labSave"><i class="bi bi-share-fill"></i> Kaydet ve paylaş</button>
+ </div>
+</div></div></div>
+
+<!-- Arkadaş kodu -->
+<div class="modal fade" id="labCodeModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h5 class="modal-title"><i class="bi bi-qr-code-scan"></i> Arkadaşının labirenti</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body pt-0"><p class="small text-body-secondary">Arkadaşının gönderdiği bağlantıyı ya da kodu buraya yapıştır.</p><textarea class="form-control font-monospace" id="labCodeIn" rows="3" placeholder="https://…#lab=… ya da kod"></textarea><div class="text-danger small fw-bold mt-1" id="labCodeErr"></div></div>
+ <div class="modal-footer border-0"><button class="btn-run" id="labCodeGo"><i class="bi bi-play-fill"></i> Oyna</button></div>
+</div></div></div>
+
+<!-- About -->
+<div class="modal fade" id="aboutModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h4 class="modal-title"><i class="bi bi-info-circle-fill" style="color:var(--a1)"></i> Etkinlik hakkında</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body" id="aboutBody"></div>
+</div></div></div>
+
+<!-- Hints -->
+<div class="modal fade" id="hintModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h4 class="modal-title"><i class="bi bi-lightbulb-fill text-warning"></i> İpucu Merkezi</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body" id="hintBody"></div>
+</div></div></div>
+
+<!-- Profile -->
+<div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h4 class="modal-title"><i class="bi bi-person-badge-fill" style="color:var(--a1)"></i> Kimsin?</h4><button type="button" class="btn-close d-none" id="profClose" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body">
+  <p class="text-body-secondary">Adını yaz, puanların ve sertifikan sana kaydedilsin.</p>
+  <form id="profForm" class="d-flex gap-2 mb-3"><input class="form-control" id="profName" maxlength="40" placeholder="Adın ve soyadın" required autocomplete="off"><button class="btn-run" type="submit">Başla</button></form>
+  <div id="profList"></div>
+  <button class="btn btn-link fw-bold text-body-secondary w-100 mt-2" id="profTeacher"><i class="bi bi-mortarboard"></i> Öğretmen girişi</button>
+ </div>
+</div></div></div>
+
+<!-- Teacher login -->
+<div class="modal fade" id="loginModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content p-2">
+ <div class="modal-body text-center">
+  <div class="brand-logo mx-auto mb-2" style="width:56px;height:56px;font-size:1.6rem"><i class="bi bi-mortarboard-fill"></i></div>
+  <h5>Öğretmen girişi</h5>
+  <form id="loginForm"><input type="password" class="form-control text-center mb-2" id="loginPw" placeholder="Şifre" autocomplete="off" aria-label="Şifre">
+  <div class="text-danger small fw-bold mb-2 d-none" id="loginErr">Şifre yanlış, tekrar dene.</div>
+  <button class="btn-run w-100" type="submit">Giriş yap</button></form>
+ </div>
+</div></div></div>
+
+<!-- Certificate -->
+<div class="modal fade" id="certModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content p-2">
+ <div class="modal-header border-0"><h4 class="modal-title"><i class="bi bi-award-fill text-warning"></i> Sertifika</h4><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Kapat"></button></div>
+ <div class="modal-body text-center">
+  <img id="certImg" alt="Sertifika">
+  <div class="d-flex gap-2 justify-content-center flex-wrap mt-3"><button class="btn-run" id="certDl"><i class="bi bi-download"></i> PNG indir</button><button class="btn-soft" id="certPrint"><i class="bi bi-printer"></i> Yazdır</button></div>
+  <div class="small text-body-secondary mt-2" id="certNote">İndirme çalışmazsa görsele basılı tutup ya da sağ tıklayıp “Resmi kaydet”i seçebilirsin.</div>
+ </div>
+</div></div></div>
+
+<!-- Confirm -->
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content p-2"><div class="modal-body text-center">
+ <h5 id="confirmText">Emin misin?</h5>
+ <div class="d-flex gap-2 justify-content-center mt-3"><button class="btn-soft" data-bs-dismiss="modal">Vazgeç</button><button class="btn-run" style="background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 5px 0 #991b1b" id="confirmOk">Evet</button></div>
+</div></div></div></div>
+
+<script src="lib/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="lib/sortable/Sortable.min.js"></script>
+<script src="lib/three/three.min.js"></script>
+<script src="js/app.js"></script>
+<script>
+/* Uygulama yüklenemezse sebebini ekranda göster */
+(function(){
+ function box(msg){var b=document.getElementById('loadErr');if(!b)return;b.innerHTML='<b>Uygulama yüklenemedi.</b> '+msg;b.style.display='block';}
+ setTimeout(function(){
+  if(window.__blokkodReady)return;
+  var miss=[];if(!window.bootstrap)miss.push('lib/bootstrap/bootstrap.bundle.min.js');if(!window.Sortable)miss.push('lib/sortable/Sortable.min.js');
+  if(miss.length)box('Şu dosyalar bulunamadı: <code>'+miss.join('</code>, <code>')+'</code>. GitHub’da <code>lib</code> klasörünün içindekilerle birlikte yüklendiğinden emin ol.');
+  else box('<code>js/app.js</code> bulunamadı ya da çalışmadı. Dosyanın GitHub’da <code>js</code> klasörünün içinde olduğundan emin ol.'+(window.__blokkodErr?' Hata: <code>'+window.__blokkodErr+'</code>':''));
+ },2500);
+})();
+</script>
+</body>
+</html>
